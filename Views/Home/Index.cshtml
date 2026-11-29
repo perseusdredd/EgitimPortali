@@ -1,0 +1,18 @@
+@model List<Kurs>
+<h2 class="mb-4">Kurslar</h2>
+<div class="row">
+    @foreach (var k in Model)
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <span class="badge bg-secondary">@k.Kategori?.Ad</span>
+                    <h5 class="card-title mt-2">@k.Baslik</h5>
+                    <p class="card-text">@k.Aciklama</p>
+                    <small class="text-muted">@k.Egitmen</small>
+                </div>
+                <div class="card-footer">@k.Fiyat ₺</div>
+            </div>
+        </div>
+    }
+</div>

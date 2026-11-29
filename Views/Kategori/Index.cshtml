@@ -1,0 +1,23 @@
+@model List<Kategori>
+<h3>Kategoriler</h3>
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+<form method="post" asp-action="Ekle" class="d-flex gap-2 mb-3 col-md-6">
+    <input name="ad" class="form-control" placeholder="Yeni kategori adı" />
+    <button class="btn btn-success">Ekle</button>
+</form>
+<table class="table col-md-6">
+    @foreach (var k in Model)
+    {
+        <tr>
+            <td>@k.Ad</td>
+            <td>
+                <form method="post" asp-action="Sil" asp-route-id="@k.Id">
+                    <button class="btn btn-sm btn-danger">Sil</button>
+                </form>
+            </td>
+        </tr>
+    }
+</table>

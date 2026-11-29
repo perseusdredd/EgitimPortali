@@ -1,0 +1,19 @@
+@model LoginViewModel
+<div class="col-md-4 mx-auto">
+    <h3>Giriş</h3>
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">E-posta</label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Sifre" class="form-label">Şifre</label>
+            <input asp-for="Sifre" type="password" class="form-control" />
+            <span asp-validation-for="Sifre" class="text-danger"></span>
+        </div>
+        <button class="btn btn-primary">Giriş Yap</button>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

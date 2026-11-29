@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yönetim Paneli</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body>
+    <div class="d-flex" style="min-height:100vh">
+        <nav class="bg-dark p-3" style="width:220px">
+            <h5 class="text-white">Yönetim</h5>
+            <ul class="nav flex-column">
+                <li class="nav-item"><a class="nav-link text-white" asp-controller="Kurs" asp-action="Index">Kurslar</a></li>
+                <li class="nav-item"><a class="nav-link text-white" asp-controller="Kategori" asp-action="Index">Kategoriler</a></li>
+                <li class="nav-item"><a class="nav-link text-white" asp-controller="Home" asp-action="Index">Siteye Dön</a></li>
+            </ul>
+            <form method="post" asp-controller="Account" asp-action="Logout" class="mt-3">
+                <button class="btn btn-outline-light btn-sm">Çıkış (@User.Identity?.Name)</button>
+            </form>
+        </nav>
+        <main class="flex-grow-1 p-4">@RenderBody()</main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

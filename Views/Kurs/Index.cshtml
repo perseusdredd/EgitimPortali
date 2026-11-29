@@ -1,0 +1,29 @@
+@model List<Kurs>
+@Html.AntiForgeryToken()
+<h3>Kurslar</h3>
+<a asp-action="Create" class="btn btn-success mb-3">Yeni Kurs</a>
+<table class="table">
+    <tr><th>Başlık</th><th>Eğitmen</th><th>Kategori</th><th>Fiyat</th><th></th></tr>
+    @foreach (var k in Model)
+    {
+        <tr id="satir-@k.Id">
+            <td>@k.Baslik</td><td>@k.Egitmen</td><td>@k.Kategori?.Ad</td><td>@k.Fiyat ₺</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@k.Id" class="btn btn-sm btn-primary">Düzenle</a>
+                <button class="btn btn-sm btn-danger sil" data-id="@k.Id">Sil</button>
+            </td>
+        </tr>
+    }
+</table>
+@section Scripts {
+    <script>
+        // AJAX: sayfa yenilenmeden kursu siler
+        $(".sil").click(function () {
+            if (!confirm("Kurs silinsin mi?")) return;
+            var id = $(this).data("id");
+            $.post("/Kurs/Delete", { id: id, __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
+                .done(function () { $("#satir-" + id).remove(); })
+                .fail(function () { alert("Silinemedi"); });
+        });
+    </script>
+}
