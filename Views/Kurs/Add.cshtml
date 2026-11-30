@@ -1,0 +1,44 @@
+@model KursViewModel
+<h2>Kurs Ekle</h2>
+<div class="row">
+    <div class="col-md-4">
+        <form asp-controller="Kurs" asp-action="Add" method="post">
+
+            <div class="mb-2">
+                <label asp-for="Baslik"></label>
+                <input asp-for="Baslik" class="form-control" />
+                <span class="text-danger" asp-validation-for="Baslik"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Egitmen"></label>
+                <input asp-for="Egitmen" class="form-control" />
+                <span class="text-danger" asp-validation-for="Egitmen"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Fiyat"></label>
+                <input asp-for="Fiyat" class="form-control" />
+                <span class="text-danger" asp-validation-for="Fiyat"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="KategoriId"></label>
+                <select asp-for="KategoriId" asp-items="(SelectList)ViewBag.Kategoriler" class="form-select">
+                    <option value="0">Seçiniz...</option>
+                </select>
+                <span class="text-danger" asp-validation-for="KategoriId"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Aciklama"></label>
+                <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
+                <span class="text-danger" asp-validation-for="Aciklama"></span>
+            </div>
+            <div class="mb-2">
+                <input type="submit" value="Kaydet" class="btn btn-primary btn-sm" />
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

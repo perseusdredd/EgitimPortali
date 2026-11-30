@@ -2,21 +2,28 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EgitimPortali.ViewModels;
 
-// Formda sadece kullanıcıdan alınacak alanlar; Kurs entity'sinden ayrı tutulur.
+// VIEWMODEL: formda kullanıcıdan alınacak alanlar. Veritabanı modelinden (Kurs) ayrı tutulur.
+// [Display] = formdaki etiket yazısı, [Required] / [Range] = doğrulama kuralları ve hata mesajları.
 public class KursViewModel
 {
-    [Required(ErrorMessage = "Başlık gerekli"), StringLength(100)]
+    [Display(Name = "Başlık")]
+    [Required(ErrorMessage = "Başlık Giriniz!")]
+    [StringLength(100, ErrorMessage = "Başlık en fazla 100 karakter olabilir!")]
     public string Baslik { get; set; } = "";
 
-    [Required(ErrorMessage = "Açıklama gerekli")]
+    [Display(Name = "Açıklama")]
+    [Required(ErrorMessage = "Açıklama Giriniz!")]
     public string Aciklama { get; set; } = "";
 
-    [Required(ErrorMessage = "Eğitmen gerekli")]
+    [Display(Name = "Eğitmen")]
+    [Required(ErrorMessage = "Eğitmen Giriniz!")]
     public string Egitmen { get; set; } = "";
 
-    [Range(0, 100000, ErrorMessage = "Fiyat 0-100000 arası olmalı")]
+    [Display(Name = "Fiyat (₺)")]
+    [Range(0, 100000, ErrorMessage = "Fiyat 0-100000 arası olmalı!")]
     public int Fiyat { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Kategori seçin")]
+    [Display(Name = "Kategori")]
+    [Range(1, int.MaxValue, ErrorMessage = "Kategori Seçiniz!")]
     public int KategoriId { get; set; }
 }

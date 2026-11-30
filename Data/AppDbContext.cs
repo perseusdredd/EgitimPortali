@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EgitimPortali.Data;
 
+// DbContext = Entity Framework'ün veritabanıyla konuşan sınıfı (CODE-FIRST: tablolar bu C# sınıflarından üretilir).
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    // Her DbSet veritabanında bir tablo olur: Kategoriler, Kurslar, Kullanicilar
     public DbSet<Kategori> Kategoriler => Set<Kategori>();
     public DbSet<Kurs> Kurslar => Set<Kurs>();
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();

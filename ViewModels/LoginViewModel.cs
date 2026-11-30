@@ -2,11 +2,15 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EgitimPortali.ViewModels;
 
+// Giriş formundaki alanlar
 public class LoginViewModel
 {
-    [Required(ErrorMessage = "E-posta gerekli"), EmailAddress]
+    [Display(Name = "E-posta")]
+    [Required(ErrorMessage = "E-posta Giriniz!")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta giriniz!")]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "Şifre gerekli")]
+    [Display(Name = "Şifre")]
+    [Required(ErrorMessage = "Şifre Giriniz!")]
     public string Sifre { get; set; } = "";
 }

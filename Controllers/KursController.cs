@@ -1,70 +1,103 @@
-using EgitimPortali.Data;
 using EgitimPortali.Models;
+using EgitimPortali.Repositories;
 using EgitimPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace EgitimPortali.Controllers;
 
+// Yönetim panelindeki kurs işlemleri (liste, ekle, düzenle, sil).
+// [Authorize(Roles="Admin")]: sadece giriş yapmış ve rolü Admin olan kullanıcı girebilir.
 [Authorize(Roles = "Admin")]
-public class KursController(IRepository<Kurs> kurslar, IRepository<Kategori> kategoriler) : Controller
+public class KursController : Controller
 {
-    public IActionResult Index() => View(kurslar.GetAll().Include(k => k.Kategori).ToList());
+    private readonly KursRepository _kursRepository;
+    private readonly KategoriRepository _kategoriRepository;
 
-    public IActionResult Create() => Form(new KursViewModel());
-
-    [HttpPost]
-    public IActionResult Create(KursViewModel m)
+    public KursController(KursRepository kursRepository, KategoriRepository kategoriRepository)
     {
-        if (!ModelState.IsValid) return Form(m);
-        kurslar.Add(Eslestir(new Kurs(), m));
+        _kursRepository = kursRepository;
+        _kategoriRepository = kategoriRepository;
+    }
+
+    // Kurs listesi
+    public IActionResult Index()
+    {
+        var kurslar = _kursRepository.GetList();
+        return View(kurslar);
+    }
+
+    // GET: boş ekleme formu
+    public IActionResult Add()
+    {
+        KategorileriDoldur();
+        return View();
+    }
+
+    // POST: form gönderilince kursu kaydeder
+    [HttpPost]
+    public IActionResult Add(KursViewModel model)
+    {
+        if (!ModelState.IsValid) // doğrulama hatası varsa formu geri göster
+        {
+            KategorileriDoldur();
+            return View(model);
+        }
+        _kursRepository.Add(Eslestir(new Kurs(), model));
         return RedirectToAction("Index");
     }
 
-    public IActionResult Edit(int id)
+    // GET /Kurs/Update/3: mevcut kursun bilgileriyle dolu form
+    public IActionResult Update(int id)
     {
-        var k = kurslar.GetById(id);
-        if (k == null) return NotFound();
-        return Form(new KursViewModel
+        var kurs = _kursRepository.GetById(id);
+        if (kurs == null) return NotFound(); // böyle bir kurs yoksa 404
+        KategorileriDoldur();
+        return View(new KursViewModel
         {
-            Baslik = k.Baslik, Aciklama = k.Aciklama, Egitmen = k.Egitmen, Fiyat = k.Fiyat, KategoriId = k.KategoriId
+            Baslik = kurs.Baslik, Aciklama = kurs.Aciklama, Egitmen = kurs.Egitmen,
+            Fiyat = kurs.Fiyat, KategoriId = kurs.KategoriId
         });
     }
 
+    // POST /Kurs/Update/3: değişiklikleri kaydeder
     [HttpPost]
-    public IActionResult Edit(int id, KursViewModel m)
+    public IActionResult Update(int id, KursViewModel model)
     {
-        if (!ModelState.IsValid) return Form(m);
-        var k = kurslar.GetById(id);
-        if (k == null) return NotFound();
-        kurslar.Update(Eslestir(k, m));
+        if (!ModelState.IsValid)
+        {
+            KategorileriDoldur();
+            return View(model);
+        }
+        var kurs = _kursRepository.GetById(id);
+        if (kurs == null) return NotFound();
+        _kursRepository.Update(Eslestir(kurs, model));
         return RedirectToAction("Index");
     }
 
-    // AJAX ile çağrılır: sayfa yenilenmeden satır silinir
+    // AJAX ile çağrılır (Views/Kurs/Index.cshtml içindeki $.post). Sayfa yenilenmez, sadece "200 OK" döner.
     [HttpPost]
     public IActionResult Delete(int id)
     {
-        var k = kurslar.GetById(id);
-        if (k == null) return NotFound();
-        kurslar.Delete(k);
+        _kursRepository.Delete(id);
         return Ok();
     }
 
-    // Form sayfasını kategori listesiyle birlikte gösterir
-    IActionResult Form(KursViewModel m)
+    // Formdaki kategori açılır listesini doldurur
+    private void KategorileriDoldur()
     {
-        ViewBag.Kategoriler = new SelectList(kategoriler.GetAll().ToList(), "Id", "Ad");
-        return View("Form", m);
+        ViewBag.Kategoriler = new SelectList(_kategoriRepository.GetList(), "Id", "Ad");
     }
 
     // ViewModel'deki değerleri Kurs'a kopyalar
-    static Kurs Eslestir(Kurs k, KursViewModel m)
+    private static Kurs Eslestir(Kurs kurs, KursViewModel model)
     {
-        k.Baslik = m.Baslik; k.Aciklama = m.Aciklama; k.Egitmen = m.Egitmen;
-        k.Fiyat = m.Fiyat; k.KategoriId = m.KategoriId;
-        return k;
+        kurs.Baslik = model.Baslik;
+        kurs.Aciklama = model.Aciklama;
+        kurs.Egitmen = model.Egitmen;
+        kurs.Fiyat = model.Fiyat;
+        kurs.KategoriId = model.KategoriId;
+        return kurs;
     }
 }

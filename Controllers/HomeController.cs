@@ -1,11 +1,21 @@
-using EgitimPortali.Data;
-using EgitimPortali.Models;
+using EgitimPortali.Repositories;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace EgitimPortali.Controllers;
 
-public class HomeController(IRepository<Kurs> kurslar) : Controller
+// Herkese açık ana sayfa (giriş gerekmez): kursları kartlar halinde gösterir.
+public class HomeController : Controller
 {
-    public IActionResult Index() => View(kurslar.GetAll().Include(k => k.Kategori).ToList());
+    private readonly KursRepository _kursRepository;
+
+    public HomeController(KursRepository kursRepository)
+    {
+        _kursRepository = kursRepository;
+    }
+
+    public IActionResult Index()
+    {
+        var kurslar = _kursRepository.GetList();
+        return View(kurslar);
+    }
 }

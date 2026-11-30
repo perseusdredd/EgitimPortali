@@ -1,30 +1,56 @@
-using EgitimPortali.Data;
 using EgitimPortali.Models;
+using EgitimPortali.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EgitimPortali.Controllers;
 
+// Kategori listesi, ekleme ve silme. Sadece Admin girebilir.
 [Authorize(Roles = "Admin")]
-public class KategoriController(IRepository<Kategori> kategoriler, IRepository<Kurs> kurslar) : Controller
+public class KategoriController : Controller
 {
-    public IActionResult Index() => View(kategoriler.GetAll().ToList());
+    private readonly KategoriRepository _kategoriRepository;
+    private readonly KursRepository _kursRepository;
+
+    public KategoriController(KategoriRepository kategoriRepository, KursRepository kursRepository)
+    {
+        _kategoriRepository = kategoriRepository;
+        _kursRepository = kursRepository;
+    }
+
+    public IActionResult Index()
+    {
+        var kategoriler = _kategoriRepository.GetList();
+        return View(kategoriler);
+    }
 
     [HttpPost]
-    public IActionResult Ekle(string ad)
+    public IActionResult Add(string ad)
     {
-        if (string.IsNullOrWhiteSpace(ad)) TempData["Hata"] = "Kategori adı boş olamaz";
-        else kategoriler.Add(new Kategori { Ad = ad.Trim() });
+        // TempData: bir sonraki sayfaya tek seferlik mesaj taşır (hata kutusu için)
+        if (string.IsNullOrWhiteSpace(ad))
+        {
+            TempData["Hata"] = "Kategori adı boş olamaz!";
+        }
+        else
+        {
+            _kategoriRepository.Add(new Kategori { Ad = ad.Trim() });
+        }
         return RedirectToAction("Index");
     }
 
     [HttpPost]
-    public IActionResult Sil(int id)
+    public IActionResult Delete(int id)
     {
-        var k = kategoriler.GetById(id);
-        if (k == null) return NotFound();
-        if (kurslar.GetAll().Any(x => x.KategoriId == id)) TempData["Hata"] = "Bu kategoride kurs var, silinemez";
-        else kategoriler.Delete(k);
+        // Kategoride kurs varsa silmeyi reddet, yoksa kurslar boşta kalır
+        if (_kursRepository.KategoridaKursVarMi(id))
+        {
+            TempData["Hata"] = "Bu kategoride kurs var, silinemez!";
+        }
+        else
+        {
+            _kategoriRepository.Delete(id);
+        }
         return RedirectToAction("Index");
     }
 }
