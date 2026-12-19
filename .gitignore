@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Eğitmenlerin yüklediği ders videoları (örnek video repoda kalır)
+wwwroot/video/dersler/

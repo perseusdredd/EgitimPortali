@@ -1,6 +1,6 @@
 @{
     // Yönetim paneli sayfaları _AdminLayout, kullanıcı sayfaları _Layout kullanır
     var denetleyici = ViewContext.RouteData.Values["controller"]?.ToString();
-    var panelSayfalari = new[] { "Panel", "Kurs", "Kategori", "Kullanici", "Rol", "Kayit" };
+    var panelSayfalari = new[] { "Panel", "Kurs", "Kategori", "Kullanici", "Rol", "Kayit", "Ders", "Siparis" };
     Layout = panelSayfalari.Contains(denetleyici) ? "_AdminLayout" : "_Layout";
 }

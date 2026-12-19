@@ -1,0 +1,89 @@
+@model Kayit
+@{
+    ViewData["Title"] = Model.Kurs?.Baslik;
+    var dersler = (List<Ders>)ViewBag.Dersler;
+    var izlenenler = (HashSet<int>)ViewBag.Izlenenler;
+    var secili = (Ders)ViewBag.Secili;
+    int sira = dersler.IndexOf(secili);
+    var sonraki = sira + 1 < dersler.Count ? dersler[sira + 1] : null;
+    var video = string.IsNullOrEmpty(secili.VideoYolu) ? "/video/ornek-ders.webm" : secili.VideoYolu;
+}
+<nav class="small-muted mb-3"><a asp-action="Kurslarim">Kurslarım</a> / @Model.Kurs?.Baslik</nav>
+
+@Html.AntiForgeryToken()
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="player-wrap">
+            <video id="video" controls controlsList="nodownload noplaybackrate" disablePictureInPicture preload="metadata" src="@video"></video>
+        </div>
+        <div class="d-flex justify-content-between align-items-start gap-3 mt-3 flex-wrap">
+            <div>
+                <div class="small-muted">Ders @secili.Sira / @dersler.Count</div>
+                <h1 class="h4 mb-1">@secili.Baslik</h1>
+                <div class="small-muted" id="durumYazi">
+                    @if (izlenenler.Contains(secili.Id)) { <span class="badge-soft badge-ok">@Html.Ikon("check", 12) Bu dersi izlediniz</span> }
+                    else { <span>Videoyu sonuna kadar izleyince ders tamamlanır.</span> }
+                </div>
+            </div>
+            @if (sonraki != null)
+            {
+                <a id="sonrakiBtn" class="btn btn-primary @(izlenenler.Contains(secili.Id) ? "" : "disabled")" asp-action="Izle" asp-route-id="@Model.Id" asp-route-dersId="@sonraki.Id">Sonraki ders @Html.Ikon("arrow", 14)</a>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-head">
+                <div><h3>@Model.Kurs?.Baslik</h3><p><span id="izlenenSayi">@izlenenler.Count</span> / @dersler.Count ders izlendi · %<span id="yuzde">@Model.Ilerleme</span></p></div>
+            </div>
+            <div class="panel-body">
+                <div class="progress mb-2"><div class="progress-bar" id="bar" style="width:@Model.Ilerleme%"></div></div>
+                <ul class="ders-list">
+                    @foreach (var d in dersler)
+                    {
+                        <li id="ders-@d.Id" class="@(d.Id == secili.Id ? "aktif" : "")">
+                            <span class="ders-no @(izlenenler.Contains(d.Id) ? "on" : "")">
+                                @if (izlenenler.Contains(d.Id)) { @Html.Ikon("check", 13) } else { @d.Sira }
+                            </span>
+                            <a class="flex-grow-1" asp-action="Izle" asp-route-id="@Model.Id" asp-route-dersId="@d.Id">@d.Baslik</a>
+                            <span class="small-muted">@d.SureDakika dk</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var kayitId = @Model.Id, dersId = @secili.Id;
+        var zatenIzlendi = @(izlenenler.Contains(secili.Id) ? "true" : "false");
+        var video = document.getElementById("video");
+        var enIleri = 0; // izlenmiş en ileri saniye
+
+        // İleri sarma engeli: ders daha önce izlenmediyse videoyu sarıp "izledim" sayılamaz (geri sarma serbest)
+        video.addEventListener("timeupdate", function () {
+            if (!video.seeking && video.currentTime > enIleri) enIleri = video.currentTime;
+        });
+        video.addEventListener("seeking", function () {
+            if (!zatenIzlendi && video.currentTime > enIleri + 0.6) video.currentTime = enIleri;
+        });
+
+        // Video sonuna gelince: AJAX ile sunucuya bildir, tik ve ilerleme sayfa yenilenmeden güncellenir
+        video.addEventListener("ended", function () {
+            if (zatenIzlendi) return;
+            $.post("/Kurslar/DersiTamamla", { kayitId: kayitId, dersId: dersId,
+                __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
+                .done(function (r) {
+                    zatenIzlendi = true;
+                    $("#ders-" + dersId + " .ders-no").addClass("on").html("@Html.Raw(Html.Ikon("check", 13).ToString()!.Replace("\"", "\\\"").Replace("\r", "").Replace("\n", ""))");
+                    $("#izlenenSayi").text(r.izlenen); $("#yuzde").text(r.ilerleme); $("#bar").css("width", r.ilerleme + "%");
+                    $("#durumYaz, #durumYazi").html("<span class='badge-soft badge-ok'>Ders tamamlandı ✓</span>");
+                    $("#sonrakiBtn").removeClass("disabled");
+                })
+                .fail(function () { alert("İlerleme kaydedilemedi, sayfayı yenileyip tekrar deneyin."); });
+        });
+    </script>
+}

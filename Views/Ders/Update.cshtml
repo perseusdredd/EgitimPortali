@@ -1,0 +1,14 @@
+@model DersViewModel
+@{
+    var kurs = (Kurs)ViewBag.Kurs;
+    ViewData["Baslik"] = "Ders Düzenle";
+}
+<div class="page-title"><div><h1>Ders Düzenle</h1><p>@kurs.Baslik</p></div></div>
+<partial name="_Form" model="Model" />
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Büyük video yüklenirken düğmeyi kilitle (çift gönderimi önler)
+        $("form").on("submit", function () { if ($(this).valid && !$(this).valid()) return; $("#kaydetBtn").prop("disabled", true).text("Yükleniyor…"); });
+    </script>
+}

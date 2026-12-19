@@ -115,11 +115,41 @@ namespace EgitimPortali.Migrations
                     b.Property<int>("SureDakika")
                         .HasColumnType("int");
 
+                    b.Property<string>("VideoYolu")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("KursId");
 
                     b.ToTable("Dersler");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.DersIzleme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KayitId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("KayitId", "DersId")
+                        .IsUnique();
+
+                    b.ToTable("DersIzlemeleri");
                 });
 
             modelBuilder.Entity("EgitimPortali.Models.Kategori", b =>
@@ -190,6 +220,9 @@ namespace EgitimPortali.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("EgitmenId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Fiyat")
                         .HasColumnType("int");
 
@@ -198,6 +231,9 @@ namespace EgitimPortali.Migrations
 
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("ResimYolu")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Seviye")
                         .IsRequired()
@@ -211,9 +247,94 @@ namespace EgitimPortali.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EgitmenId");
+
                     b.HasIndex("KategoriId");
 
                     b.ToTable("Kurslar");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.SepetOgesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("KursId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KursId");
+
+                    b.HasIndex("KullaniciId", "KursId")
+                        .IsUnique();
+
+                    b.ToTable("SepetOgeleri");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.Siparis", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Toplam")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.ToTable("Siparisler");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.SiparisKalemi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Fiyat")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KursId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SiparisId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KursId");
+
+                    b.HasIndex("SiparisId");
+
+                    b.ToTable("SiparisKalemleri");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -360,6 +481,25 @@ namespace EgitimPortali.Migrations
                     b.Navigation("Kurs");
                 });
 
+            modelBuilder.Entity("EgitimPortali.Models.DersIzleme", b =>
+                {
+                    b.HasOne("EgitimPortali.Models.Ders", "Ders")
+                        .WithMany()
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EgitimPortali.Models.Kayit", "Kayit")
+                        .WithMany("Izlemeler")
+                        .HasForeignKey("KayitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ders");
+
+                    b.Navigation("Kayit");
+                });
+
             modelBuilder.Entity("EgitimPortali.Models.Kayit", b =>
                 {
                     b.HasOne("EgitimPortali.Models.AppUser", "Kullanici")
@@ -381,13 +521,69 @@ namespace EgitimPortali.Migrations
 
             modelBuilder.Entity("EgitimPortali.Models.Kurs", b =>
                 {
+                    b.HasOne("EgitimPortali.Models.AppUser", "EgitmenKullanici")
+                        .WithMany()
+                        .HasForeignKey("EgitmenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EgitimPortali.Models.Kategori", "Kategori")
                         .WithMany("Kurslar")
                         .HasForeignKey("KategoriId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("EgitmenKullanici");
+
                     b.Navigation("Kategori");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.SepetOgesi", b =>
+                {
+                    b.HasOne("EgitimPortali.Models.AppUser", "Kullanici")
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EgitimPortali.Models.Kurs", "Kurs")
+                        .WithMany()
+                        .HasForeignKey("KursId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kullanici");
+
+                    b.Navigation("Kurs");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.Siparis", b =>
+                {
+                    b.HasOne("EgitimPortali.Models.AppUser", "Kullanici")
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kullanici");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.SiparisKalemi", b =>
+                {
+                    b.HasOne("EgitimPortali.Models.Kurs", "Kurs")
+                        .WithMany()
+                        .HasForeignKey("KursId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EgitimPortali.Models.Siparis", "Siparis")
+                        .WithMany("Kalemler")
+                        .HasForeignKey("SiparisId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kurs");
+
+                    b.Navigation("Siparis");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -451,11 +647,21 @@ namespace EgitimPortali.Migrations
                     b.Navigation("Kurslar");
                 });
 
+            modelBuilder.Entity("EgitimPortali.Models.Kayit", b =>
+                {
+                    b.Navigation("Izlemeler");
+                });
+
             modelBuilder.Entity("EgitimPortali.Models.Kurs", b =>
                 {
                     b.Navigation("Dersler");
 
                     b.Navigation("Kayitlar");
+                });
+
+            modelBuilder.Entity("EgitimPortali.Models.Siparis", b =>
+                {
+                    b.Navigation("Kalemler");
                 });
 #pragma warning restore 612, 618
         }

@@ -26,8 +26,9 @@
 
             <div class="adm-group">Genel</div>
             <a class="@Aktif("Panel")" asp-controller="Panel" asp-action="Index">@Html.Ikon("dashboard") Panel</a>
-            <a class="@Aktif("Kurs")" asp-controller="Kurs" asp-action="Index">@Html.Ikon("book") Kurslar</a>
+            <a class="@(denetleyici == "Kurs" || denetleyici == "Ders" ? "adm-link on" : "adm-link")" asp-controller="Kurs" asp-action="Index">@Html.Ikon("book") @(admin ? "Kurslar" : "Kurslarım")</a>
             <a class="@Aktif("Kayit")" asp-controller="Kayit" asp-action="Index">@Html.Ikon("clipboard") Kayıtlar</a>
+            <a class="@Aktif("Siparis")" asp-controller="Siparis" asp-action="Index">@Html.Ikon("card") Siparişler</a>
             @if (admin)
             {
                 <div class="adm-group">Yönetim</div>

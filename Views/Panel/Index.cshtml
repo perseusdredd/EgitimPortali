@@ -6,15 +6,16 @@
     int degisim = Model.KayitDegisimYuzde;
 }
 <div class="page-title">
-    <div><h1>Eğitim Paneli</h1><p>Platformun son 12 aylık özeti. Yeni kayıtlar sayfayı yenilemeden canlı düşer.</p></div>
+    <div><h1>Eğitim Paneli</h1><p>@(Model.EgitmenGorunumu ? "Kurslarınızın son 12 aylık özeti." : "Platformun son 12 aylık özeti.") Yeni satışlar sayfayı yenilemeden canlı düşer.</p></div>
     <a class="btn btn-primary" asp-controller="Kurs" asp-action="Add">@Html.Ikon("plus") Yeni Kurs</a>
 </div>
 
 <div class="kpi-grid">
     <div class="kpi"><div class="lbl">Toplam Kurs @Html.Ikon("book", 15)</div><div class="val">@Model.ToplamKurs</div><div class="delta">@Model.YayindakiKurs yayında, @(Model.ToplamKurs - Model.YayindakiKurs) taslak</div></div>
-    <div class="kpi"><div class="lbl">Üye / Öğrenci @Html.Ikon("users", 15)</div><div class="val">@Model.ToplamOgrenci</div><div class="delta">kayıtlı kullanıcı</div></div>
+    <div class="kpi"><div class="lbl">@(Model.EgitmenGorunumu ? "Öğrencilerim" : "Üye / Öğrenci") @Html.Ikon("users", 15)</div><div class="val">@Model.ToplamOgrenci</div><div class="delta">@(Model.EgitmenGorunumu ? "kurslarınıza kayıtlı" : "kayıtlı kullanıcı")</div></div>
     <div class="kpi" id="kpiBuAy"><div class="lbl">Bu Ay Kayıt @Html.Ikon("trend", 15)</div><div class="val" id="buAyKayit">@Model.BuAyKayit</div>
         <div class="delta"><b class="@(degisim < 0 ? "neg" : "")">@(degisim >= 0 ? "+" : "")@degisim%</b> geçen aya göre</div></div>
+    <div class="kpi" id="kpiGelir"><div class="lbl">Gelir @Html.Ikon("card", 15)</div><div class="val"><span id="toplamGelir">@Model.ToplamGelir</span> ₺</div><div class="delta">bu ay <span id="buAyGelir">@Model.BuAyGelir</span> ₺</div></div>
     <div class="kpi"><div class="lbl">Ort. Tamamlanma @Html.Ikon("check", 15)</div><div class="val">%@Model.OrtIlerleme</div><div class="delta"><span id="toplamKayit">@Model.ToplamKayit</span> toplam kayıt</div></div>
 </div>
 
@@ -89,6 +90,8 @@
         $(document).on("yenikayit", function (e, k) {
             // sayaçları 1 artır ve kısa süre vurgula
             ["#buAyKayit", "#toplamKayit"].forEach(function (s) { $(s).text(parseInt($(s).text()) + 1); });
+            ["#toplamGelir", "#buAyGelir"].forEach(function (s) { $(s).text(parseInt($(s).text()) + (k.tutar || 0)); });
+            $("#kpiGelir").addClass("flash"); setTimeout(function () { $("#kpiGelir").removeClass("flash"); }, 1000);
             $("#kpiBuAy").addClass("flash"); setTimeout(function () { $("#kpiBuAy").removeClass("flash"); }, 1000);
 
             // grafikteki son sütunu (bu ay) büyüt

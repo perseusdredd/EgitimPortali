@@ -11,9 +11,18 @@
                     <span class="text-danger" asp-validation-for="Baslik"></span>
                 </div>
                 <div class="col-md-6">
-                    <label asp-for="Egitmen"></label>
-                    <input asp-for="Egitmen" class="form-control" />
-                    <span class="text-danger" asp-validation-for="Egitmen"></span>
+                    <label asp-for="EgitmenId"></label>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <select asp-for="EgitmenId" asp-items="(SelectList)ViewBag.Egitmenler" class="form-select">
+                            <option value="">Eğitmen seçiniz...</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <input class="form-control" value="@ViewBag.SahipAd" disabled />
+                        <div class="small-muted mt-1">Kurs sizin adınıza kaydedilir.</div>
+                    }
                 </div>
                 <div class="col-md-6">
                     <label asp-for="KategoriId"></label>
@@ -36,6 +45,12 @@
                     <label asp-for="Seviye"></label>
                     <select asp-for="Seviye" asp-items="(SelectList)ViewBag.Seviyeler" class="form-select"></select>
                     <span class="text-danger" asp-validation-for="Seviye"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="ResimYolu"></label>
+                    <input asp-for="ResimYolu" class="form-control" placeholder="/img/kurslar/csharp.jpg veya https://..." />
+                    <span class="text-danger" asp-validation-for="ResimYolu"></span>
+                    <div class="small-muted mt-1">Boş bırakılırsa desenli kapak gösterilir. Dosyayı wwwroot/img/kurslar klasörüne koyabilirsiniz.</div>
                 </div>
                 <div class="col-12">
                     <label asp-for="Aciklama"></label>

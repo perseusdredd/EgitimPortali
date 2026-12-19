@@ -1,0 +1,31 @@
+@model List<Siparis>
+@{
+    ViewData["Baslik"] = "Siparişler";
+    string? egitmenId = ViewBag.EgitmenId;
+    // Eğitmen yalnızca kendi kurslarının satırlarını ve tutarını görür
+    IEnumerable<SiparisKalemi> Kalemler(Siparis s) => egitmenId == null ? s.Kalemler : s.Kalemler.Where(k => k.Kurs?.EgitmenId == egitmenId);
+    int toplam = Model.Sum(s => Kalemler(s).Sum(k => k.Fiyat));
+}
+<div class="page-title">
+    <div><h1>Siparişler</h1><p>@Model.Count sipariş · toplam gelir <b>@toplam ₺</b>@(egitmenId == null ? "" : " · yalnızca kurslarınızın satışları")</p></div>
+</div>
+<div class="tbl-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>No</th><th>Öğrenci</th><th>Kurslar</th><th class="hide-sm">Tarih</th><th>Durum</th><th class="text-end">Tutar</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>#@s.Id</td>
+                        <td><div class="fw-medium">@s.Kullanici?.AdSoyad</div><div class="small-muted">@s.Kullanici?.Email</div></td>
+                        <td>@foreach (var k in Kalemler(s)) { <div>@k.Kurs?.Baslik</div> }</td>
+                        <td class="hide-sm">@s.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><span class="badge-soft badge-ok">@s.Durum</span></td>
+                        <td class="text-end fw-medium">@Kalemler(s).Sum(k => k.Fiyat) ₺</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

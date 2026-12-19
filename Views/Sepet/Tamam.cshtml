@@ -1,0 +1,26 @@
+@model Siparis
+@{ ViewData["Title"] = "Ödeme tamamlandı"; }
+<div class="mx-auto" style="max-width:640px">
+    <div class="text-center mb-4">
+        <div class="basari-ikon">@Html.Ikon("check", 28)</div>
+        <h2 class="mb-1">Ödemeniz alındı</h2>
+        <div class="text-muted">Sipariş #@Model.Id · @Model.Tarih.ToString("dd.MM.yyyy HH:mm") · <span class="badge-soft badge-ok">@Model.Durum</span></div>
+    </div>
+    <div class="panel">
+        <div class="panel-body">
+            @foreach (var k in Model.Kalemler)
+            {
+                <div class="sepet-satir">
+                    @if (!string.IsNullOrEmpty(k.Kurs?.ResimYolu)) { <img src="@k.Kurs.ResimYolu" alt="" class="sepet-resim" /> } else { <span class="sepet-resim"></span> }
+                    <div class="flex-grow-1"><div class="fw-medium">@k.Kurs?.Baslik</div><div class="small-muted">@k.Kurs?.Egitmen</div></div>
+                    <div class="fiyat">@(k.Fiyat == 0 ? "Ücretsiz" : k.Fiyat + " ₺")</div>
+                </div>
+            }
+            <div class="d-flex justify-content-between align-items-baseline pt-3"><b>Ödenen toplam</b><span class="fiyat" style="font-size:1.4rem">@Model.Toplam ₺</span></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2 justify-content-center mt-4">
+        <a class="btn btn-primary" asp-controller="Kurslar" asp-action="Kurslarim">@Html.Ikon("play", 14) Kurslarıma git</a>
+        <a class="btn btn-outline-secondary" asp-action="Siparislerim">Siparişlerim</a>
+    </div>
+</div>

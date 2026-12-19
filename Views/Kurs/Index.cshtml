@@ -1,8 +1,8 @@
 @model List<Kurs>
-@{ ViewData["Baslik"] = "Kurslar"; }
+@{ ViewData["Baslik"] = "Kurslar"; bool admin = User.IsInRole("Admin"); }
 @Html.AntiForgeryToken()
 <div class="page-title">
-    <div><h1>Kurslar</h1><p>@Model.Count kurs · @Model.Count(k => k.Yayinda) yayında</p></div>
+    <div><h1>Kurslar</h1><p>@Model.Count kurs · @Model.Count(k => k.Yayinda) yayında@(admin ? "" : " · yalnızca sizin kurslarınız")</p></div>
     <a asp-action="Add" asp-controller="Kurs" class="btn btn-primary">@Html.Ikon("plus") Kurs Ekle</a>
 </div>
 
@@ -20,19 +20,26 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle" id="kursTablo">
             <thead>
-                <tr><th>Kurs</th><th class="hide-sm">Kategori</th><th class="hide-sm">Seviye</th><th>Öğrenci</th><th>Fiyat</th><th>Durum</th><th class="text-end">İşlemler</th></tr>
+                <tr><th>Kurs</th><th class="hide-sm">Kategori</th><th class="hide-sm">Seviye</th><th>Ders</th><th>Öğrenci</th><th>Fiyat</th><th>Durum</th><th class="text-end">İşlemler</th></tr>
             </thead>
             <tbody>
                 @foreach (var kurs in Model)
                 {
                     <tr id="satir-@kurs.Id">
-                        <td><a asp-action="Update" asp-route-id="@kurs.Id" class="fw-medium">@kurs.Baslik</a><div class="small-muted">@kurs.Egitmen</div></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (!string.IsNullOrEmpty(kurs.ResimYolu)) { <img class="kurs-thumb" src="@kurs.ResimYolu" alt="" /> } else { <span class="kurs-thumb"></span> }
+                                <div><a asp-action="Update" asp-route-id="@kurs.Id" class="fw-medium">@kurs.Baslik</a><div class="small-muted">@kurs.Egitmen</div></div>
+                            </div>
+                        </td>
                         <td class="hide-sm"><span class="badge-soft">@kurs.Kategori?.Ad</span></td>
                         <td class="hide-sm">@kurs.Seviye</td>
+                        <td>@kurs.Dersler.Count</td>
                         <td>@kurs.Kayitlar.Count</td>
                         <td>@(kurs.Fiyat == 0 ? "Ücretsiz" : kurs.Fiyat + " ₺")</td>
                         <td>@if (kurs.Yayinda) { <span class="badge-soft badge-ok">Yayında</span> } else { <span class="badge-soft">Taslak</span> }</td>
                         <td class="text-end text-nowrap">
+                            <a asp-action="Index" asp-controller="Ders" asp-route-kursId="@kurs.Id" class="btn btn-outline-secondary btn-sm" title="Dersler ve videolar">@Html.Ikon("video") Dersler</a>
                             <a asp-action="Update" asp-controller="Kurs" asp-route-id="@kurs.Id" class="btn btn-outline-secondary btn-sm" title="Düzenle">@Html.Ikon("pencil")</a>
                             @if (User.IsInRole("Admin"))
                             {
@@ -55,7 +62,7 @@
             // $.post = arka planda POST isteği gönderir. Güvenlik için antiforgery token da yollanır.
             $.post("/Kurs/Delete", { id: id, __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
                 .done(function () { $("#satir-" + id).remove(); }) // başarılıysa o satırı ekrandan kaldır
-                .fail(function () { alert("Silinemedi!"); });
+                .fail(function (x) { alert(x.responseText || "Silinemedi!"); });
         });
         // Tablo içinde anlık arama (istemci tarafı süzme)
         $("#tabloAra").on("input", function () {

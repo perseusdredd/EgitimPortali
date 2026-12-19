@@ -1,10 +1,8 @@
-using EgitimPortali.Hubs;
 using EgitimPortali.Models;
 using EgitimPortali.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
 
 namespace EgitimPortali.Controllers;
 
@@ -16,16 +14,16 @@ public class KurslarController : Controller
     private readonly KategoriRepository _kategoriRepository;
     private readonly KayitRepository _kayitRepository;
     private readonly UserManager<AppUser> _userManager;
-    private readonly IHubContext<KayitHub> _hub; // sunucudan yönetim paneline canlı mesaj göndermek için
+    private readonly SepetRepository _sepetRepository;
 
     public KurslarController(KursRepository kursRepository, KategoriRepository kategoriRepository,
-        KayitRepository kayitRepository, UserManager<AppUser> userManager, IHubContext<KayitHub> hub)
+        KayitRepository kayitRepository, UserManager<AppUser> userManager, SepetRepository sepetRepository)
     {
         _kursRepository = kursRepository;
         _kategoriRepository = kategoriRepository;
         _kayitRepository = kayitRepository;
         _userManager = userManager;
-        _hub = hub;
+        _sepetRepository = sepetRepository;
     }
 
     // GET /Kurslar?ara=c#&kategoriId=1&seviye=Orta -> arama ve süzme destekli katalog
@@ -45,42 +43,17 @@ public class KurslarController : Controller
         if (kurs == null || (!kurs.Yayinda && !User.IsInRole("Admin") && !User.IsInRole("Egitmen"))) return NotFound();
 
         var kullaniciId = _userManager.GetUserId(User);
-        ViewBag.Kayit = kullaniciId == null ? null : _kayitRepository.Get(kullaniciId, id); // zaten kayıtlıysa bilgisi
+        var kayit = kullaniciId == null ? null : _kayitRepository.Get(kullaniciId, id); // zaten kayıtlıysa bilgisi
+        ViewBag.Kayit = kayit;
+        ViewBag.SepetteMi = kullaniciId != null && _sepetRepository.Var(kullaniciId, id);
+        ViewBag.Izlenenler = kayit == null ? new HashSet<int>() : _kayitRepository.GetOynatici(kayit.Id)!.Izlemeler.Select(i => i.DersId).ToHashSet();
         return View(kurs);
     }
 
-    // POST /Kurslar/KayitOl/3 -> giriş yapmış kullanıcıyı kursa yazar ve yöneticilere SignalR ile haber verir
-    [Authorize]
-    [HttpPost]
-    public async Task<IActionResult> KayitOl(int id)
+    // Eski "doğrudan kayıt" adresi artık yok: kayıt sepet üzerinden yapılır. Eski bağlantı/oturum dönüşü kurs detayına gider.
+    public IActionResult KayitOl(int id)
     {
-        var kurs = _kursRepository.GetById(id);
-        if (kurs == null || !kurs.Yayinda) return NotFound();
-
-        var kullanici = await _userManager.GetUserAsync(User);
-        if (kullanici == null) return Challenge();
-
-        if (_kayitRepository.Get(kullanici.Id, id) != null)
-        {
-            TempData["Bilgi"] = "Bu kursa zaten kayıtlısınız.";
-            return RedirectToAction("Kurslarim");
-        }
-
-        var kayit = new Kayit { KullaniciId = kullanici.Id, KursId = id, Tarih = DateTime.Now, Ilerleme = 0 };
-        _kayitRepository.Add(kayit);
-
-        // SIGNALR: "YeniKayit" olayını yönetici grubundaki herkese gönderir (panel sayfası bunu dinler)
-        await _hub.Clients.Group(KayitHub.Grup).SendAsync("YeniKayit", new
-        {
-            id = kayit.Id,
-            ogrenci = kullanici.AdSoyad,
-            kurs = kurs.Baslik,
-            kursId = kurs.Id,
-            tarih = kayit.Tarih.ToString("dd.MM.yyyy HH:mm")
-        });
-
-        TempData["Basari"] = $"\"{kurs.Baslik}\" kursuna kayıt oldunuz. İyi çalışmalar!";
-        return RedirectToAction("Kurslarim");
+        return RedirectToAction("Detay", new { id });
     }
 
     // GET /Kurslar/Kurslarim -> öğrencinin kayıtlı olduğu kurslar ve ilerlemesi
@@ -91,16 +64,36 @@ public class KurslarController : Controller
         return View(_kayitRepository.GetByKullanici(kullaniciId));
     }
 
-    // AJAX: "İlerlemeyi güncelle" - sayfa yenilenmeden yüzde değişir (0-100)
+    // GET /Kurslar/Izle/5?dersId=12 -> kurs oynatıcı: solda video, sağda tikli ders listesi (5 = kayıt numarası)
+    [Authorize]
+    public IActionResult Izle(int id, int? dersId)
+    {
+        var kayit = _kayitRepository.GetOynatici(id);
+        if (kayit == null || kayit.KullaniciId != _userManager.GetUserId(User)) return NotFound(); // başkasının kaydı açılamaz
+
+        var dersler = kayit.Kurs!.Dersler.OrderBy(d => d.Sira).ToList();
+        if (dersler.Count == 0) { TempData["Bilgi"] = "Bu kursa henüz ders eklenmemiş."; return RedirectToAction("Kurslarim"); }
+        var izlenenler = kayit.Izlemeler.Select(i => i.DersId).ToHashSet();
+        // Açılacak ders: istenen ders; yoksa ilk izlenmemiş ders; hepsi izlendiyse ilk ders
+        var secili = dersler.FirstOrDefault(d => d.Id == dersId) ?? dersler.FirstOrDefault(d => !izlenenler.Contains(d.Id)) ?? dersler[0];
+        ViewBag.Dersler = dersler;
+        ViewBag.Izlenenler = izlenenler;
+        ViewBag.Secili = secili;
+        return View(kayit);
+    }
+
+    // AJAX: video sonuna kadar izlenince çağrılır. Ders "izlendi" olarak kaydedilir, ilerleme yeniden hesaplanır.
     [Authorize]
     [HttpPost]
-    public IActionResult Ilerleme(int id, int yuzde)
+    public IActionResult DersiTamamla(int kayitId, int dersId)
     {
-        var kayit = _kayitRepository.GetById(id);
-        if (kayit == null || kayit.KullaniciId != _userManager.GetUserId(User)) return NotFound(); // başkasının kaydına dokunulamaz
-        kayit.Ilerleme = Math.Clamp(yuzde, 0, 100);
-        _kayitRepository.Update(kayit);
-        return Json(new { yuzde = kayit.Ilerleme });
+        var kayit = _kayitRepository.GetById(kayitId);
+        if (kayit == null || kayit.KullaniciId != _userManager.GetUserId(User)) return NotFound();
+        var kurs = _kursRepository.GetDetay(kayit.KursId);
+        if (kurs == null || !kurs.Dersler.Any(d => d.Id == dersId)) return NotFound(); // ders bu kursa ait olmalı
+
+        var (izlenen, toplam, ilerleme) = _kayitRepository.DersiTamamla(kayit, dersId);
+        return Json(new { izlenen, toplam, ilerleme });
     }
 
     // POST /Kurslar/KaydiSil/5 -> kayıttan çıkma

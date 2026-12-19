@@ -16,10 +16,12 @@ public class KursRepository
     }
 
     // YÖNETİM PANELİ için tüm kurslar (yayında olmayanlar dahil). Include = kategorisini de getir (SQL'deki JOIN)
-    public List<Kurs> GetList()
+    // Eğitmen numarası verilirse sadece o eğitmenin kursları gelir (eğitmen yalnızca kendi kurslarını görür/düzenler)
+    public List<Kurs> GetList(string? egitmenId = null)
     {
-        return _db.Kurslar.Include(k => k.Kategori).Include(k => k.Kayitlar)
-            .OrderByDescending(k => k.Id).ToList();
+        var sorgu = _db.Kurslar.Include(k => k.Kategori).Include(k => k.Kayitlar).Include(k => k.Dersler).AsQueryable();
+        if (egitmenId != null) sorgu = sorgu.Where(k => k.EgitmenId == egitmenId);
+        return sorgu.OrderByDescending(k => k.Id).ToList();
     }
 
     // KULLANICI KATALOĞU: sadece yayındaki kurslar; arama kelimesi, kategori ve seviyeye göre süzülür
@@ -53,6 +55,12 @@ public class KursRepository
     public Kurs? GetById(int id)
     {
         return _db.Kurslar.Find(id);
+    }
+
+    // Bu kurs daha önce satılmış mı? (satılmış kurs silinemez, taslağa alınır)
+    public bool SatilmisMi(int kursId)
+    {
+        return _db.SiparisKalemleri.Any(i => i.KursId == kursId);
     }
 
     // Bu kategoride kurs var mı? (kategori silerken kontrol için)

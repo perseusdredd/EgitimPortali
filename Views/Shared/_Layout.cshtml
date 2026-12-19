@@ -1,10 +1,11 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<AppUser> UserManager
+@inject EgitimPortali.Repositories.SepetRepository SepetRepo
 @{
     var denetleyici = ViewContext.RouteData.Values["controller"]?.ToString();
     bool yonetici = User.IsInRole("Admin") || User.IsInRole("Egitmen");
     var ad = User.Identity?.IsAuthenticated == true ? ((await UserManager.GetUserAsync(User))?.AdSoyad ?? User.Identity?.Name ?? "") : "";
     var eylem = ViewContext.RouteData.Values["action"]?.ToString();
-    string Aktif(string c) => denetleyici == c && eylem != "Kurslarim" ? "on" : "";
+    string Aktif(string c) => denetleyici == c && eylem != "Kurslarim" && eylem != "Izle" ? "on" : "";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -25,12 +26,14 @@
                 <a class="@Aktif("Kurslar")" asp-controller="Kurslar" asp-action="Index">Kurslar</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a class="@(eylem == "Kurslarim" ? "on" : "")" asp-controller="Kurslar" asp-action="Kurslarim">Kurslarım</a>
+                    <a class="@(eylem == "Kurslarim" || eylem == "Izle" ? "on" : "")" asp-controller="Kurslar" asp-action="Kurslarim">Kurslarım</a>
                 }
             </div>
             <div class="right">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
+                    var sepetAdet = SepetRepo.Count(UserManager.GetUserId(User));
+                    <a class="btn btn-outline-secondary btn-sm sepet-btn" asp-controller="Sepet" asp-action="Index" title="Sepetim">@Html.Ikon("cart")@if (sepetAdet > 0) { <span class="sepet-adet">@sepetAdet</span> }</a>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="avatar">@(ad.Length > 0 ? ad[0].ToString().ToUpper() : "?")</span>
@@ -38,6 +41,7 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" asp-controller="Kurslar" asp-action="Kurslarim">@Html.Ikon("book") Kurslarım</a></li>
+                            <li><a class="dropdown-item" asp-controller="Sepet" asp-action="Siparislerim">@Html.Ikon("card") Siparişlerim</a></li>
                             @if (yonetici)
                             {
                                 <li><a class="dropdown-item" asp-controller="Panel" asp-action="Index">@Html.Ikon("dashboard") Yönetim Paneli</a></li>

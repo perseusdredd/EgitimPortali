@@ -13,9 +13,11 @@ public class KullaniciController : Controller
 {
     private readonly UserManager<AppUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly EgitimPortali.Data.AppDbContext _db;
 
-    public KullaniciController(UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager)
+    public KullaniciController(UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager, EgitimPortali.Data.AppDbContext db)
     {
+        _db = db;
         _userManager = userManager;
         _roleManager = roleManager;
     }
@@ -65,6 +67,7 @@ public class KullaniciController : Controller
         var u = await _userManager.FindByIdAsync(id);
         if (u == null) return NotFound();
         if (u.Id == _userManager.GetUserId(User)) return BadRequest("Kendinizi silemezsiniz.");
+        if (_db.Kurslar.Any(k => k.EgitmenId == id)) return BadRequest("Bu kullanıcının kursları var. Önce kurslarının eğitmenini değiştirin.");
         await _userManager.DeleteAsync(u);
         return Ok();
     }

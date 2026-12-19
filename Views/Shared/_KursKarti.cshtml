@@ -2,8 +2,15 @@
 @* Katalog ve ana sayfada kullanılan tek bir kurs kartı *@
 <a class="kurs-card" asp-controller="Kurslar" asp-action="Detay" asp-route-id="@Model.Id">
     <div class="kurs-cover">
+        @if (!string.IsNullOrEmpty(Model.ResimYolu))
+        {
+            <img src="@Model.ResimYolu" alt="@Model.Baslik" loading="lazy" />
+        }
+        else
+        {
+            <span style="opacity:.55">@Html.Ikon("book", 40)</span>
+        }
         <span class="badge-soft cat">@Model.Kategori?.Ad</span>
-        <span style="opacity:.55">@Html.Ikon("book", 40)</span>
     </div>
     <div class="kurs-body">
         <h3>@Model.Baslik</h3>

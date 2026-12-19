@@ -10,6 +10,26 @@ public static class VeriYukleyici
 {
     public static readonly string[] Roller = ["Admin", "Egitmen", "Ogrenci"];
 
+    // Tüm demo derslerde aynı 10 saniyelik örnek video kullanılır (wwwroot/video)
+    private const string OrnekVideo = "/video/ornek-ders.webm";
+
+    // Demo kursların fotoğrafları (wwwroot/img/kurslar altında, Unsplash lisanslı)
+    private static readonly Dictionary<string, string> Resimler = new()
+    {
+        ["C# ile Programlamaya Giriş"] = "/img/kurslar/csharp.jpg",
+        ["Nesne Tabanlı Programlama"] = "/img/kurslar/oop.jpg",
+        ["ASP.NET Core MVC Uygulama Geliştirme"] = "/img/kurslar/aspnet.jpg",
+        ["Web Tasarımı: HTML, CSS, Bootstrap"] = "/img/kurslar/web-tasarim.jpg",
+        ["JavaScript ve jQuery ile AJAX"] = "/img/kurslar/javascript.jpg",
+        ["SQL Server ve Veritabanı Tasarımı"] = "/img/kurslar/sql-server.jpg",
+        ["Veritabanı Yönetimine Giriş"] = "/img/kurslar/veritabani.jpg",
+        ["İngilizce A1 Temel Seviye"] = "/img/kurslar/ingilizce-a1.jpg",
+        ["İş İngilizcesi"] = "/img/kurslar/is-ingilizcesi.jpg",
+        ["Arayüz Tasarımı (UI/UX) Temelleri"] = "/img/kurslar/ui-ux.jpg",
+        ["Excel ile Veri Analizi"] = "/img/kurslar/excel.jpg",
+        ["Etkili Sunum Teknikleri"] = "/img/kurslar/sunum.jpg",
+    };
+
     public static async Task YukleAsync(IServiceProvider sp)
     {
         var db = sp.GetRequiredService<AppDbContext>();
@@ -25,6 +45,28 @@ public static class VeriYukleyici
         await KullaniciEkle(kullanicilar, "admin@egitim.com", "Yönetici", "Admin123", "Admin", DateTime.Now.AddMonths(-12));
         await KullaniciEkle(kullanicilar, "egitmen@egitim.com", "Ali Veli", "Egitmen123", "Egitmen", DateTime.Now.AddMonths(-11));
         await KullaniciEkle(kullanicilar, "ogrenci@egitim.com", "Demo Öğrenci", "Ogrenci123", "Ogrenci", DateTime.Now.AddMonths(-3));
+
+        // Videosu olmayan derslere örnek videoyu ata (eski veritabanlarını da tamamlar)
+        foreach (var d in await db.Dersler.Where(d => d.VideoYolu == null).ToListAsync()) d.VideoYolu = OrnekVideo;
+
+        // Resmi olmayan demo kurslara fotoğraf ata (eski veritabanlarını da tamamlar)
+        foreach (var k in await db.Kurslar.Where(k => k.ResimYolu == null).ToListAsync())
+            if (Resimler.TryGetValue(k.Baslik, out var yol)) k.ResimYolu = yol;
+        await db.SaveChangesAsync();
+
+        // Demo eğitmen hesapları: her demo kursun sahibi olan eğitmen (Ali Veli zaten egitmen@egitim.com)
+        var egitmenler = new Dictionary<string, AppUser>();
+        egitmenler["Ali Veli"] = (await kullanicilar.FindByEmailAsync("egitmen@egitim.com"))!;
+        foreach (var ad in new[] { "Zeynep Kaya", "Elif Şahin", "Mehmet Demir", "Ayşe Yılmaz", "Can Öztürk" })
+        {
+            var e = await KullaniciEkle(kullanicilar, Sade(ad) + "@ornek.com", ad, "Egitmen123", "Egitmen", DateTime.Now.AddMonths(-10));
+            if (e != null) egitmenler[ad] = e;
+        }
+
+        // Sahibi olmayan (eski) kursları eğitmen adına göre eşleştir
+        foreach (var k in await db.Kurslar.Where(k => k.EgitmenId == null).ToListAsync())
+            if (egitmenler.TryGetValue(k.Egitmen, out var sahip)) k.EgitmenId = sahip.Id;
+        await db.SaveChangesAsync();
 
         if (await db.Kurslar.AnyAsync()) return; // demo eğitimler zaten eklenmişse çık
 
@@ -74,13 +116,15 @@ public static class VeriYukleyici
             var kurs = new Kurs
             {
                 Baslik = baslik, Aciklama = aciklama, Egitmen = egitmen, Fiyat = fiyat, SureSaat = sure, Seviye = seviye,
+                EgitmenId = egitmenler.TryGetValue(egitmen, out var sahibi) ? sahibi.Id : null,
                 KategoriId = kat[kategori].Id, Yayinda = true, OlusturmaTarihi = DateTime.Now.AddDays(-rnd.Next(30, 330))
             };
             for (int i = 0; i < dersler.Length; i++)
-                kurs.Dersler.Add(new Ders { Baslik = dersler[i], Sira = i + 1, SureDakika = 15 + rnd.Next(0, 6) * 5 });
+                kurs.Dersler.Add(new Ders { Baslik = dersler[i], Sira = i + 1, SureDakika = 15 + rnd.Next(0, 6) * 5, VideoYolu = OrnekVideo });
             kursListesi.Add(kurs);
         }
         kursListesi[^1].Yayinda = false; // bir kurs taslak kalsın (panelde "Taslak" rozeti görünsün)
+        foreach (var k in kursListesi) if (Resimler.TryGetValue(k.Baslik, out var yol)) k.ResimYolu = yol;
         db.Kurslar.AddRange(kursListesi);
         await db.SaveChangesAsync();
 
@@ -122,7 +166,19 @@ public static class VeriYukleyici
                 var tarih = TarihSec();
                 // eski kayıt daha çok ilerlemiş olur
                 int ilerleme = Math.Clamp((int)((simdi - tarih).TotalDays / 365 * 100 * (0.6 + rnd.NextDouble())) + rnd.Next(0, 15), 0, 100);
-                db.Kayitlar.Add(new Kayit { KullaniciId = og.Id, KursId = kurs.Id, Tarih = tarih, Ilerleme = ilerleme });
+                // İlerleme artık izlenen ders sayısından gelir: yüzdeye karşılık gelen kadar ilk ders "izlendi" yapılır
+                var siraliDersler = kurs.Dersler.OrderBy(d => d.Sira).ToList();
+                int izlenen = Math.Min(siraliDersler.Count, (int)Math.Round(ilerleme / 100.0 * siraliDersler.Count));
+                var kayit = new Kayit { KullaniciId = og.Id, KursId = kurs.Id, Tarih = tarih, Ilerleme = siraliDersler.Count == 0 ? 0 : izlenen * 100 / siraliDersler.Count };
+                for (int i = 0; i < izlenen; i++)
+                    kayit.Izlemeler.Add(new DersIzleme { DersId = siraliDersler[i].Id, Tarih = tarih.AddDays(i + 1) > simdi ? simdi : tarih.AddDays(i + 1) });
+                db.Kayitlar.Add(kayit);
+                // Her demo kayıt için ödenmiş bir sipariş (gelir rakamları ve sipariş listesi dolu görünsün)
+                db.Siparisler.Add(new Siparis
+                {
+                    KullaniciId = og.Id, Tarih = tarih, Durum = "Ödendi", Toplam = kurs.Fiyat,
+                    Kalemler = { new SiparisKalemi { KursId = kurs.Id, Fiyat = kurs.Fiyat } }
+                });
             }
         }
         await db.SaveChangesAsync();

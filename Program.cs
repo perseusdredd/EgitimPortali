@@ -20,6 +20,9 @@ builder.Services.AddScoped<KursRepository>();
 builder.Services.AddScoped<KategoriRepository>();
 builder.Services.AddScoped<KayitRepository>();
 builder.Services.AddScoped<IstatistikRepository>();
+builder.Services.AddScoped<DersRepository>();
+builder.Services.AddScoped<SepetRepository>();
+builder.Services.AddScoped<SiparisRepository>();
 
 // ASP.NET IDENTITY: üyelik (kayıt, giriş, şifre hash'leme) ve ROL yönetimi hazır gelir.
 // AddEntityFrameworkStores = kullanıcı ve rol bilgileri AppDbContext üzerinden SQL Server'a yazılır.

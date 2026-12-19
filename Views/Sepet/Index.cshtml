@@ -1,0 +1,58 @@
+@model List<SepetOgesi>
+@{
+    ViewData["Title"] = "Sepetim";
+    int toplam = Model.Sum(s => s.Kurs!.Fiyat);
+}
+<div class="section-head">
+    <div><h2>Sepetim</h2><div class="small-muted">@Model.Count kurs</div></div>
+    <a class="btn btn-outline-secondary btn-sm" asp-controller="Kurslar" asp-action="Index">@Html.Ikon("plus") Kurs eklemeye devam et</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <div class="mb-2" style="opacity:.55">@Html.Ikon("cart", 34)</div>
+        Sepetiniz boş. <a asp-controller="Kurslar" asp-action="Index" class="text-decoration-underline">Kursları keşfedin</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="panel">
+                <div class="panel-body py-2">
+                    @foreach (var s in Model)
+                    {
+                        <div class="sepet-satir">
+                            @if (!string.IsNullOrEmpty(s.Kurs!.ResimYolu)) { <img src="@s.Kurs.ResimYolu" alt="" class="sepet-resim" /> } else { <span class="sepet-resim"></span> }
+                            <div class="flex-grow-1 min-w-0">
+                                <a asp-controller="Kurslar" asp-action="Detay" asp-route-id="@s.KursId" class="fw-medium">@s.Kurs.Baslik</a>
+                                <div class="small-muted">@s.Kurs.Egitmen · @s.Kurs.Kategori?.Ad · @s.Kurs.SureSaat saat</div>
+                            </div>
+                            <div class="fiyat">@(s.Kurs.Fiyat == 0 ? "Ücretsiz" : s.Kurs.Fiyat + " ₺")</div>
+                            <form method="post" asp-action="Remove">
+                                <input type="hidden" name="kursId" value="@s.KursId" />
+                                <button class="btn btn-danger btn-sm" title="Sepetten çıkar">@Html.Ikon("trash")</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="panel detail-side">
+                <div class="panel-head"><div><h3>Sipariş özeti</h3></div></div>
+                <div class="panel-body">
+                    <div class="d-flex justify-content-between mb-1"><span class="text-muted">Kurs sayısı</span><span>@Model.Count</span></div>
+                    <div class="d-flex justify-content-between mb-3"><span class="text-muted">Ara toplam</span><span>@toplam ₺</span></div>
+                    <hr />
+                    <div class="d-flex justify-content-between align-items-baseline mb-3"><b>Toplam</b><span class="fiyat" style="font-size:1.6rem">@toplam ₺</span></div>
+                    <form method="post" asp-action="Onayla">
+                        <button class="btn btn-primary w-100">@Html.Ikon("card", 15) Sepeti Onayla</button>
+                    </form>
+                    <div class="small-muted mt-3">Bu bir <b>örnek ödeme</b>dir. Onayladığınızda ödeme doğrudan başarılı sayılır, kart bilgisi istenmez ve kurslara hemen kayıt olursunuz.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

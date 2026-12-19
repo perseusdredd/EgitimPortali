@@ -3,12 +3,17 @@
     ViewData["Title"] = Model.Baslik;
     var kayit = ViewBag.Kayit as Kayit;
     var dersler = Model.Dersler.OrderBy(d => d.Sira).ToList();
+    var izlenenler = (HashSet<int>)ViewBag.Izlenenler;
     var toplamDk = dersler.Sum(d => d.SureDakika);
 }
 <nav class="small-muted mb-3"><a asp-controller="Kurslar" asp-action="Index">Kurslar</a> / @Model.Kategori?.Ad</nav>
 
 <div class="row g-4">
     <div class="col-lg-8">
+        @if (!string.IsNullOrEmpty(Model.ResimYolu))
+        {
+            <img class="detay-kapak" src="@Model.ResimYolu" alt="@Model.Baslik" />
+        }
         <span class="badge-soft mb-2">@Model.Kategori?.Ad</span>
         @if (!Model.Yayinda) { <span class="badge-soft mb-2">Taslak</span> }
         <h1 class="mb-2" style="font-size:2rem">@Model.Baslik</h1>
@@ -30,7 +35,7 @@
                 <ul class="ders-list">
                     @foreach (var d in dersler)
                     {
-                        <li><span class="ders-no">@d.Sira</span><span class="flex-grow-1">@d.Baslik</span><span class="small-muted">@d.SureDakika dk</span></li>
+                        <li><span class="ders-no @(izlenenler.Contains(d.Id) ? "on" : "")">@if (izlenenler.Contains(d.Id)) { @Html.Ikon("check", 13) } else { @d.Sira }</span><span class="flex-grow-1">@d.Baslik</span><span class="small-muted">@d.SureDakika dk</span></li>
                     }
                 </ul>
             </div>
@@ -45,13 +50,22 @@
                 {
                     <div class="small-muted mb-1">İlerlemeniz: %@kayit.Ilerleme</div>
                     <div class="progress mb-3"><div class="progress-bar" style="width:@kayit.Ilerleme%"></div></div>
-                    <a class="btn btn-primary w-100" asp-action="Kurslarim">@Html.Ikon("play", 14) Kurslarıma git</a>
+                    <a class="btn btn-primary w-100" asp-action="Izle" asp-route-id="@kayit.Id">@Html.Ikon("play", 14) @(kayit.Ilerleme == 0 ? "Derslere başla" : "Devam et")</a>
                 }
                 else if (User.Identity?.IsAuthenticated == true)
                 {
-                    <form method="post" asp-action="KayitOl" asp-route-id="@Model.Id">
-                        <button class="btn btn-primary w-100">Kursa Kayıt Ol</button>
-                    </form>
+                    if ((bool)ViewBag.SepetteMi)
+                    {
+                        <a class="btn btn-primary w-100" asp-controller="Sepet" asp-action="Index">@Html.Ikon("cart", 15) Sepete git</a>
+                        <div class="small-muted text-center mt-2">Bu kurs sepetinizde.</div>
+                    }
+                    else
+                    {
+                        <form method="post" asp-controller="Sepet" asp-action="Add">
+                            <input type="hidden" name="kursId" value="@Model.Id" />
+                            <button class="btn btn-primary w-100">@Html.Ikon("cart", 15) Sepete Ekle</button>
+                        </form>
+                    }
                 }
                 else
                 {

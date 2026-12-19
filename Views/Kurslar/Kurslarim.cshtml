@@ -8,7 +8,6 @@
     <a class="btn btn-outline-secondary btn-sm" asp-action="Index">@Html.Ikon("plus") Yeni kurs bul</a>
 </div>
 
-@Html.AntiForgeryToken()
 @if (Model.Count == 0)
 {
     <div class="empty">Henüz bir kursa kayıtlı değilsiniz. <a asp-action="Index" class="text-decoration-underline">Kursları keşfedin</a></div>
@@ -18,50 +17,49 @@ else
     <div class="row g-3">
         @foreach (var k in Model)
         {
+            int toplam = k.Kurs?.Dersler.Count ?? 0;
+            int izlenen = k.Izlemeler.Count;
             <div class="col-md-6">
                 <div class="panel h-100" id="kayit-@k.Id">
-                    <div class="panel-body">
+                    <div class="panel-body d-flex flex-column h-100">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <span class="badge-soft">@k.Kurs?.Kategori?.Ad</span>
                             <span class="small-muted">@k.Tarih.ToString("dd.MM.yyyy")</span>
                         </div>
                         <h3 class="h5 mt-2"><a asp-action="Detay" asp-route-id="@k.KursId">@k.Kurs?.Baslik</a></h3>
-                        <div class="small-muted mb-3">@k.Kurs?.Egitmen · @k.Kurs?.SureSaat saat · @k.Kurs?.Dersler.Count ders</div>
+                        <div class="small-muted mb-3">@k.Kurs?.Egitmen · @k.Kurs?.SureSaat saat</div>
 
                         <div class="d-flex justify-content-between small-muted mb-1">
-                            <span>İlerleme</span><b class="text-body yuzde">%@k.Ilerleme</b>
+                            <span>@izlenen / @toplam ders izlendi</span><b class="text-body">%@k.Ilerleme</b>
                         </div>
                         <div class="progress mb-3"><div class="progress-bar" style="width:@k.Ilerleme%"></div></div>
 
-                        <div class="d-flex gap-2 align-items-center">
-                            <input type="range" class="form-range ilerleme" min="0" max="100" step="5" value="@k.Ilerleme" data-id="@k.Id" aria-label="İlerleme" />
-                            <form method="post" asp-action="KaydiSil" asp-route-id="@k.Id" onsubmit="return confirm('Kayıttan çıkmak istediğinize emin misiniz?')">
+                        @* ders ders tik işaretleri: izlenen dersler dolu, izlenmeyenler boş daire *@
+                        <div class="tik-satir mb-3">
+                            @foreach (var d in k.Kurs!.Dersler.OrderBy(d => d.Sira))
+                            {
+                                var izlendi = k.Izlemeler.Any(i => i.DersId == d.Id);
+                                <a class="tik @(izlendi ? "on" : "")" asp-action="Izle" asp-route-id="@k.Id" asp-route-dersId="@d.Id" title="@d.Sira. @d.Baslik@(izlendi ? " (izlendi)" : "")">
+                                    @if (izlendi) { @Html.Ikon("check", 12) } else { @d.Sira }
+                                </a>
+                            }
+                        </div>
+
+                        <div class="d-flex gap-2 align-items-center mt-auto">
+                            <a class="btn btn-primary btn-sm" asp-action="Izle" asp-route-id="@k.Id">
+                                @Html.Ikon("play", 13) @(izlenen == 0 ? "Başla" : izlenen >= toplam ? "Tekrar izle" : "Devam et")
+                            </a>
+                            @if (k.Ilerleme == 100)
+                            {
+                                <span class="badge-soft badge-ok">@Html.Ikon("check", 12) Tamamlandı</span>
+                            }
+                            <form method="post" asp-action="KaydiSil" asp-route-id="@k.Id" class="ms-auto" onsubmit="return confirm('Kayıttan çıkarsanız izleme geçmişiniz de silinir. Emin misiniz?')">
                                 <button class="btn btn-danger btn-sm" title="Kayıttan çık">@Html.Ikon("trash")</button>
                             </form>
                         </div>
-                        @if (k.Ilerleme == 100)
-                        {
-                            <div class="mt-2"><span class="badge-soft badge-ok">@Html.Ikon("check", 12) Tamamlandı</span></div>
-                        }
                     </div>
                 </div>
             </div>
         }
     </div>
-}
-
-@section Scripts {
-    <script>
-        // AJAX: kaydırıcıyı bırakınca ilerleme sayfa yenilenmeden sunucuya kaydedilir
-        $(".ilerleme").on("change", function () {
-            var kutu = $(this).closest(".panel");
-            $.post("/Kurslar/Ilerleme", { id: $(this).data("id"), yuzde: $(this).val(),
-                __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
-                .done(function (r) {
-                    kutu.find(".progress-bar").css("width", r.yuzde + "%");
-                    kutu.find(".yuzde").text("%" + r.yuzde);
-                })
-                .fail(function () { alert("İlerleme kaydedilemedi!"); });
-        });
-    </script>
 }

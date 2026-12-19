@@ -16,8 +16,7 @@ public class KursViewModel
     public string Aciklama { get; set; } = "";
 
     [Display(Name = "Eğitmen")]
-    [Required(ErrorMessage = "Eğitmen Giriniz!")]
-    public string Egitmen { get; set; } = "";
+    public string? EgitmenId { get; set; } // sadece Admin seçer; Eğitmen kendi adına ekler
 
     [Display(Name = "Fiyat (₺)")]
     [Range(0, 100000, ErrorMessage = "Fiyat 0-100000 arası olmalı!")]
@@ -30,6 +29,10 @@ public class KursViewModel
     [Display(Name = "Seviye")]
     [Required(ErrorMessage = "Seviye Seçiniz!")]
     public string Seviye { get; set; } = "Başlangıç";
+
+    [Display(Name = "Fotoğraf yolu")]
+    [StringLength(300, ErrorMessage = "Yol en fazla 300 karakter olabilir!")]
+    public string? ResimYolu { get; set; }
 
     [Display(Name = "Yayında")]
     public bool Yayinda { get; set; } = true;

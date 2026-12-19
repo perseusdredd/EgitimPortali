@@ -1,0 +1,30 @@
+@model List<Siparis>
+@{ ViewData["Title"] = "Siparişlerim"; }
+<div class="section-head"><div><h2>Siparişlerim</h2><div class="small-muted">@Model.Count sipariş</div></div></div>
+@if (Model.Count == 0)
+{
+    <div class="empty">Henüz siparişiniz yok. <a asp-controller="Kurslar" asp-action="Index" class="text-decoration-underline">Kursları keşfedin</a></div>
+}
+else
+{
+    <div class="d-grid gap-3">
+        @foreach (var s in Model)
+        {
+            <div class="panel">
+                <div class="panel-head">
+                    <div><h3>Sipariş #@s.Id</h3><p>@s.Tarih.ToString("dd.MM.yyyy HH:mm")</p></div>
+                    <div class="text-end"><span class="badge-soft badge-ok">@s.Durum</span><div class="fiyat mt-1">@s.Toplam ₺</div></div>
+                </div>
+                <div class="panel-body pt-1">
+                    @foreach (var k in s.Kalemler)
+                    {
+                        <div class="d-flex justify-content-between py-1">
+                            <a asp-controller="Kurslar" asp-action="Detay" asp-route-id="@k.KursId">@k.Kurs?.Baslik</a>
+                            <span class="text-muted">@(k.Fiyat == 0 ? "Ücretsiz" : k.Fiyat + " ₺")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -12,6 +12,9 @@ public class PanelViewModel
     public int BuAyKayit { get; set; }
     public int GecenAyKayit { get; set; }
     public int OrtIlerleme { get; set; } // tüm kayıtların ortalama tamamlanma yüzdesi
+    public int ToplamGelir { get; set; } // ödenmiş siparişlerin toplamı (₺)
+    public int BuAyGelir { get; set; }
+    public bool EgitmenGorunumu { get; set; } // true ise rakamlar sadece giriş yapan eğitmenin kurslarına aittir
 
     public List<AylikKayit> AylikKayit { get; set; } = new();
     public List<KategoriDagilim> KategoriDagilim { get; set; } = new();

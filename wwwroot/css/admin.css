@@ -38,7 +38,7 @@ body.admin { background: var(--side); }
 @keyframes nabiz { 50% { box-shadow: 0 0 0 5px rgba(34,197,94,.05); } }
 
 /* KPI kutuları */
-.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; }
 .kpi .lbl { color: var(--muted); font-size: .85rem; display: flex; justify-content: space-between; align-items: center; }
 .kpi .val { font-size: 1.9rem; font-weight: 600; letter-spacing: -.03em; margin: .25rem 0 .1rem; font-variant-numeric: tabular-nums; }
