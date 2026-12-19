@@ -1,39 +1,44 @@
 @model List<Kategori>
-<h2>Kategoriler</h2>
-<hr />
-@if (TempData["Hata"] != null)
-{
-    <div class="alert alert-danger col-md-4 mb-2">@TempData["Hata"]</div>
-}
-<form asp-controller="Kategori" asp-action="Add" method="post" class="d-flex gap-2 mb-3 col-md-4">
-    <input name="ad" class="form-control" placeholder="Yeni kategori adı" />
-    <input type="submit" value="Ekle" class="btn btn-primary btn-sm" />
-</form>
+@{ ViewData["Baslik"] = "Kategoriler"; }
+<div class="page-title"><div><h1>Kategoriler</h1><p>Kursları gruplamak için kullanılır. Kursu olan kategori silinemez.</p></div></div>
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-danger col-md-4 mb-2">Henüz Kategori Eklenmedi!</div>
-}
-<table class="table col-md-4">
-    <thead>
-        <tr>
-            <td>Id</td>
-            <td>Adı</td>
-            <td>İşlemler</td>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var kategori in Model)
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-head"><div><h3>Yeni kategori</h3></div></div>
+            <div class="panel-body">
+                <form asp-controller="Kategori" asp-action="Add" method="post" class="d-flex gap-2">
+                    <input name="ad" class="form-control" placeholder="Kategori adı" required />
+                    <button class="btn btn-primary">@Html.Ikon("plus")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        @if (Model.Count == 0)
         {
-            <tr>
-                <td>@kategori.Id</td>
-                <td>@kategori.Ad</td>
-                <td>
-                    <form method="post" asp-controller="Kategori" asp-action="Delete" asp-route-id="@kategori.Id">
-                        <input type="submit" value="Sil" class="btn btn-danger btn-sm" />
-                    </form>
-                </td>
-            </tr>
+            <div class="alert alert-danger">Henüz Kategori Eklenmedi!</div>
         }
-    </tbody>
-</table>
+        <div class="tbl-card">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Ad</th><th>Kurs sayısı</th><th class="text-end">İşlemler</th></tr></thead>
+                    <tbody>
+                        @foreach (var kategori in Model)
+                        {
+                            <tr>
+                                <td class="fw-medium">@kategori.Ad</td>
+                                <td><span class="badge-soft">@kategori.Kurslar.Count kurs</span></td>
+                                <td class="text-end">
+                                    <form method="post" asp-controller="Kategori" asp-action="Delete" asp-route-id="@kategori.Id" onsubmit="return confirm('Kategori silinsin mi?')">
+                                        <button class="btn btn-danger btn-sm" title="Sil">@Html.Ikon("trash")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,58 @@
+@model List<Kayit>
+@{ ViewData["Baslik"] = "Kayıtlar"; }
+@Html.AntiForgeryToken()
+<div class="page-title"><div><h1>Kayıtlar</h1><p>Öğrencilerin kurs kayıtları. Yeni kayıtlar canlı olarak listenin başına eklenir.</p></div></div>
+
+<div class="tbl-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="kayitTablo">
+            <thead><tr><th>Öğrenci</th><th>Kurs</th><th class="hide-sm">Tarih</th><th>İlerleme</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var k in Model)
+                {
+                    <tr id="k-@k.Id">
+                        <td><div class="fw-medium">@k.Kullanici?.AdSoyad</div><div class="small-muted">@k.Kullanici?.Email</div></td>
+                        <td>@k.Kurs?.Baslik</td>
+                        <td class="hide-sm">@k.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td style="min-width:130px">
+                            <div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" style="width:@k.Ilerleme%"></div></div><span class="small-muted">%@k.Ilerleme</span></div>
+                        </td>
+                        <td class="text-end">
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <button class="btn btn-danger btn-sm sil" data-id="@k.Id" title="Kaydı sil">@Html.Ikon("trash")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var admin = @(User.IsInRole("Admin") ? "true" : "false");
+        function sil() {
+            if (!confirm("Kayıt silinsin mi?")) return;
+            var id = $(this).data("id");
+            $.post("/Kayit/Delete", { id: id, __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
+                .done(function () { $("#k-" + id).remove(); })
+                .fail(function () { alert("Silinemedi!"); });
+        }
+        $(document).on("click", ".sil", sil);
+
+        // SIGNALR: yeni kayıt gelince tablonun en üstüne satır ekle
+        $(document).on("yenikayit", function (e, k) {
+            var silDugme = admin ? "<button class='btn btn-danger btn-sm sil' data-id='" + k.id + "' title='Kaydı sil'>Sil</button>" : "";
+            var tr = $("<tr class='table-success'></tr>").attr("id", "k-" + k.id)
+                .append($("<td></td>").append($("<div class='fw-medium'></div>").text(k.ogrenci)))
+                .append($("<td></td>").text(k.kurs))
+                .append($("<td class='hide-sm'></td>").text(k.tarih))
+                .append("<td><div class='d-flex align-items-center gap-2'><div class='progress flex-grow-1'><div class='progress-bar' style='width:0%'></div></div><span class='small-muted'>%0</span></div></td>")
+                .append($("<td class='text-end'></td>").html(silDugme));
+            $("#kayitTablo tbody").prepend(tr);
+            setTimeout(function () { tr.removeClass("table-success"); }, 2500);
+        });
+    </script>
+}

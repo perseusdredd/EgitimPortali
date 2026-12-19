@@ -1,0 +1,58 @@
+@model KursViewModel
+@* Kurs ekleme ve düzenleme formları aynı alanları kullanır; tek yerde tutuldu *@
+<div class="panel form-card">
+    <div class="panel-body">
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Baslik"></label>
+                    <input asp-for="Baslik" class="form-control" />
+                    <span class="text-danger" asp-validation-for="Baslik"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Egitmen"></label>
+                    <input asp-for="Egitmen" class="form-control" />
+                    <span class="text-danger" asp-validation-for="Egitmen"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="KategoriId"></label>
+                    <select asp-for="KategoriId" asp-items="(SelectList)ViewBag.Kategoriler" class="form-select">
+                        <option value="0">Seçiniz...</option>
+                    </select>
+                    <span class="text-danger" asp-validation-for="KategoriId"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Fiyat"></label>
+                    <input asp-for="Fiyat" class="form-control" />
+                    <span class="text-danger" asp-validation-for="Fiyat"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SureSaat"></label>
+                    <input asp-for="SureSaat" class="form-control" />
+                    <span class="text-danger" asp-validation-for="SureSaat"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Seviye"></label>
+                    <select asp-for="Seviye" asp-items="(SelectList)ViewBag.Seviyeler" class="form-select"></select>
+                    <span class="text-danger" asp-validation-for="Seviye"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Aciklama"></label>
+                    <textarea asp-for="Aciklama" class="form-control" rows="4"></textarea>
+                    <span class="text-danger" asp-validation-for="Aciklama"></span>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input asp-for="Yayinda" class="form-check-input" role="switch" />
+                        <label asp-for="Yayinda" class="form-check-label fw-normal">Yayında (kapalıysa kullanıcılar göremez)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button class="btn btn-primary">Kaydet</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>

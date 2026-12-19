@@ -1,19 +1,30 @@
-@model LoginViewModel
-<div class="col-md-4 mx-auto">
-    <h3>Giriş</h3>
-    <form method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-        <div class="mb-3">
-            <label asp-for="Email" class="form-label">E-posta</label>
-            <input asp-for="Email" class="form-control" />
-            <span asp-validation-for="Email" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Sifre" class="form-label">Şifre</label>
-            <input asp-for="Sifre" type="password" class="form-control" />
-            <span asp-validation-for="Sifre" class="text-danger"></span>
-        </div>
-        <button class="btn btn-primary">Giriş Yap</button>
-    </form>
+@model GirisViewModel
+@{ ViewData["Title"] = "Giriş"; }
+<div class="auth-wrap">
+    <div class="text-center mb-3">
+        <h2 class="mb-1">Tekrar hoş geldiniz</h2>
+        <div class="small-muted">Hesabınıza giriş yapın</div>
+    </div>
+    <div class="card">
+        <form method="post" asp-route-returnUrl="@ViewData["ReturnUrl"]">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+            <div class="mb-3">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" placeholder="ornek@email.com" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Sifre"></label>
+                <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Sifre" class="text-danger"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="BeniHatirla" class="form-check-input" />
+                <label asp-for="BeniHatirla" class="form-check-label fw-normal"></label>
+            </div>
+            <button class="btn btn-primary w-100">Giriş Yap</button>
+        </form>
+    </div>
+    <p class="text-center small-muted mt-3">Hesabınız yok mu? <a asp-action="Register" class="text-decoration-underline">Üye olun</a></p>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

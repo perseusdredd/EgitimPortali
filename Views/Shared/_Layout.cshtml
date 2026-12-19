@@ -1,24 +1,77 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<AppUser> UserManager
+@{
+    var denetleyici = ViewContext.RouteData.Values["controller"]?.ToString();
+    bool yonetici = User.IsInRole("Admin") || User.IsInRole("Egitmen");
+    var ad = User.Identity?.IsAuthenticated == true ? ((await UserManager.GetUserAsync(User))?.AdSoyad ?? User.Identity?.Name ?? "") : "";
+    var eylem = ViewContext.RouteData.Values["action"]?.ToString();
+    string Aktif(string c) => denetleyici == c && eylem != "Kurslarim" ? "on" : "";
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] Eğitim Portalı</title>
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")Eğitim Portalı</title>
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <nav class="navbar navbar-dark bg-primary px-3">
-        <a class="navbar-brand" asp-controller="Home" asp-action="Index">Eğitim Portalı</a>
-        @if (User.IsInRole("Admin"))
-        {
-            <a class="btn btn-outline-light btn-sm" asp-controller="Kurs" asp-action="Index">Yönetim Paneli</a>
-        }
-        else
-        {
-            <a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Login">Giriş</a>
-        }
+    <nav class="site-nav">
+        <div class="container inner">
+            <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark">@Html.Ikon("cap", 15)</span> Eğitim Portalı</a>
+            <div class="links">
+                <a class="@Aktif("Home")" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                <a class="@Aktif("Kurslar")" asp-controller="Kurslar" asp-action="Index">Kurslar</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="@(eylem == "Kurslarim" ? "on" : "")" asp-controller="Kurslar" asp-action="Kurslarim">Kurslarım</a>
+                }
+            </div>
+            <div class="right">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar">@(ad.Length > 0 ? ad[0].ToString().ToUpper() : "?")</span>
+                            <span class="d-none d-md-inline">@ad</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" asp-controller="Kurslar" asp-action="Kurslarim">@Html.Ikon("book") Kurslarım</a></li>
+                            @if (yonetici)
+                            {
+                                <li><a class="dropdown-item" asp-controller="Panel" asp-action="Index">@Html.Ikon("dashboard") Yönetim Paneli</a></li>
+                            }
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form method="post" asp-controller="Account" asp-action="Logout">
+                                    <button class="dropdown-item w-100">@Html.Ikon("logout") Çıkış Yap</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Login">Giriş</a>
+                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                }
+            </div>
+        </div>
     </nav>
-    <main class="container py-4">@RenderBody()</main>
+
+    <main class="container py-4">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+
+    <footer class="site-foot">
+        <div class="container d-flex justify-content-between flex-wrap gap-2">
+            <span>© @DateTime.Now.Year Eğitim Portalı</span>
+            <span>İnternet Programcılığı I · ASP.NET Core MVC</span>
+        </div>
+    </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)

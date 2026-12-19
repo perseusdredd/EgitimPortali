@@ -1,0 +1,108 @@
+@model PanelViewModel
+@{
+    ViewData["Baslik"] = "Özet";
+    int enCok = Math.Max(1, Model.AylikKayit.Max(a => a.Adet));
+    int toplamKatKayit = Math.Max(1, Model.KategoriDagilim.Sum(k => k.KayitSayisi));
+    int degisim = Model.KayitDegisimYuzde;
+}
+<div class="page-title">
+    <div><h1>Eğitim Paneli</h1><p>Platformun son 12 aylık özeti. Yeni kayıtlar sayfayı yenilemeden canlı düşer.</p></div>
+    <a class="btn btn-primary" asp-controller="Kurs" asp-action="Add">@Html.Ikon("plus") Yeni Kurs</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Toplam Kurs @Html.Ikon("book", 15)</div><div class="val">@Model.ToplamKurs</div><div class="delta">@Model.YayindakiKurs yayında, @(Model.ToplamKurs - Model.YayindakiKurs) taslak</div></div>
+    <div class="kpi"><div class="lbl">Üye / Öğrenci @Html.Ikon("users", 15)</div><div class="val">@Model.ToplamOgrenci</div><div class="delta">kayıtlı kullanıcı</div></div>
+    <div class="kpi" id="kpiBuAy"><div class="lbl">Bu Ay Kayıt @Html.Ikon("trend", 15)</div><div class="val" id="buAyKayit">@Model.BuAyKayit</div>
+        <div class="delta"><b class="@(degisim < 0 ? "neg" : "")">@(degisim >= 0 ? "+" : "")@degisim%</b> geçen aya göre</div></div>
+    <div class="kpi"><div class="lbl">Ort. Tamamlanma @Html.Ikon("check", 15)</div><div class="val">%@Model.OrtIlerleme</div><div class="delta"><span id="toplamKayit">@Model.ToplamKayit</span> toplam kayıt</div></div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-head"><div><h3>Aylık yeni kayıtlar</h3><p>Son 12 ayda kursa yapılan kayıt sayısı</p></div></div>
+        <div class="panel-body">
+            <div class="bars" id="grafik">
+                @foreach (var a in Model.AylikKayit)
+                {
+                    <div class="b" style="height:@(Math.Max(2, a.Adet * 100 / enCok))%" title="@a.Etiket: @a.Adet kayıt"><em>@a.Adet</em><span>@a.Etiket</span></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head"><div><h3>Son kayıtlar <span class="badge-soft badge-ok">canlı</span></h3><p>SignalR ile anlık güncellenir</p></div></div>
+        <div class="panel-body">
+            <ul class="feed" id="sonKayitlar">
+                @foreach (var k in Model.SonKayitlar)
+                {
+                    <li>
+                        <span class="avatar">@k.Kullanici?.AdSoyad.FirstOrDefault()</span>
+                        <div class="txt"><b>@k.Kullanici?.AdSoyad</b><span>@k.Kurs?.Baslik</span></div>
+                        <span class="zaman">@k.Tarih.ToString("dd.MM HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="grid-eq">
+    <div class="panel">
+        <div class="panel-head"><div><h3>Popüler kurslar</h3><p>Kayıt sayısına göre ilk 5</p></div><a class="btn btn-outline-secondary btn-sm" asp-controller="Kurs" asp-action="Index">Tümü</a></div>
+        <div class="panel-body pt-1">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>Kurs</th><th class="hide-sm">Kategori</th><th class="text-end">Kayıt</th></tr></thead>
+                    <tbody>
+                        @foreach (var k in Model.PopulerKurslar)
+                        {
+                            <tr>
+                                <td><a asp-controller="Kurs" asp-action="Update" asp-route-id="@k.Id" class="fw-medium">@k.Baslik</a><div class="small-muted">@k.Egitmen</div></td>
+                                <td class="hide-sm"><span class="badge-soft">@k.Kategori?.Ad</span></td>
+                                <td class="text-end fw-medium">@k.Kayitlar.Count</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head"><div><h3>Kategori dağılımı</h3><p>Kayıtların kategorilere oranı</p></div></div>
+        <div class="panel-body">
+            @foreach (var c in Model.KategoriDagilim)
+            {
+                int oran = c.KayitSayisi * 100 / toplamKatKayit;
+                <div class="dist">
+                    <div class="row-l"><span>@c.Ad <span class="small-muted">· @c.KursSayisi kurs</span></span><b>@c.KayitSayisi <span class="small-muted fw-normal">(%@oran)</span></b></div>
+                    <div class="progress"><div class="progress-bar" style="width:@oran%"></div></div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // SIGNALR: yeni kayıt gelince sayaçları, grafiği ve listeyi sayfa yenilemeden günceller
+        $(document).on("yenikayit", function (e, k) {
+            // sayaçları 1 artır ve kısa süre vurgula
+            ["#buAyKayit", "#toplamKayit"].forEach(function (s) { $(s).text(parseInt($(s).text()) + 1); });
+            $("#kpiBuAy").addClass("flash"); setTimeout(function () { $("#kpiBuAy").removeClass("flash"); }, 1000);
+
+            // grafikteki son sütunu (bu ay) büyüt
+            var son = $("#grafik .b").last(), em = son.find("em"), yeni = parseInt(em.text()) + 1;
+            em.text(yeni);
+            var enBuyuk = Math.max.apply(null, $("#grafik .b em").map(function () { return parseInt($(this).text()); }).get());
+            $("#grafik .b").each(function () { $(this).css("height", Math.max(2, parseInt($(this).find("em").text()) * 100 / enBuyuk) + "%"); });
+
+            // listenin başına yeni satır ekle, 6 satırdan fazlasını sil
+            var li = $("<li class='yeni'></li>")
+                .append($("<span class='avatar'></span>").text(k.ogrenci.charAt(0)))
+                .append($("<div class='txt'></div>").append($("<b></b>").text(k.ogrenci)).append($("<span></span>").text(k.kurs)))
+                .append($("<span class='zaman'></span>").text(k.tarih.substring(0, 5) + " " + k.tarih.substring(11)));
+            $("#sonKayitlar").prepend(li).children("li:gt(5)").remove();
+        });
+    </script>
+}

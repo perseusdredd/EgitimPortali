@@ -1,0 +1,43 @@
+@model List<Kurs>
+@{
+    ViewData["Title"] = "Kurslar";
+    var kategoriler = (List<Kategori>)ViewBag.Kategoriler;
+    int? seciliKategori = ViewBag.KategoriId;
+    string? seciliSeviye = ViewBag.Seviye;
+}
+<div class="section-head">
+    <div><h2>Kurslar</h2><div class="small-muted">@Model.Count kurs listeleniyor</div></div>
+</div>
+
+<form method="get" class="filter-bar">
+    <input class="form-control" name="ara" value="@ViewBag.Ara" placeholder="Kurs, eğitmen veya konu ara…" />
+    <select class="form-select" name="kategoriId">
+        <option value="">Tüm kategoriler</option>
+        @foreach (var k in kategoriler)
+        {
+            <option value="@k.Id" selected="@(seciliKategori == k.Id)">@k.Ad</option>
+        }
+    </select>
+    <select class="form-select" name="seviye">
+        <option value="">Tüm seviyeler</option>
+        @foreach (var s in new[] { "Başlangıç", "Orta", "İleri" })
+        {
+            <option value="@s" selected="@(seciliSeviye == s)">@s</option>
+        }
+    </select>
+    <button class="btn btn-primary">@Html.Ikon("search") Ara</button>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">Aramanıza uygun kurs bulunamadı. <a asp-action="Index" class="text-decoration-underline">Filtreleri temizle</a></div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var k in Model)
+        {
+            <div class="col-md-6 col-lg-4"><partial name="_KursKarti" model="k" /></div>
+        }
+    </div>
+}

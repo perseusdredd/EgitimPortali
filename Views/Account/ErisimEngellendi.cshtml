@@ -1,0 +1,7 @@
+@{ ViewData["Title"] = "Erişim engellendi"; }
+<div class="empty mx-auto" style="max-width:520px">
+    <div class="mb-2" style="opacity:.6">@Html.Ikon("shield", 36)</div>
+    <h3>Bu sayfaya erişim yetkiniz yok</h3>
+    <p>Bu bölüm için gerekli role sahip değilsiniz.</p>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+</div>

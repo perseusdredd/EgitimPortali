@@ -15,10 +15,38 @@ public class KursRepository
         _db = db;
     }
 
-    // Tüm kurslar. Include = her kursla birlikte kategorisini de getir (SQL'deki JOIN)
+    // YÖNETİM PANELİ için tüm kurslar (yayında olmayanlar dahil). Include = kategorisini de getir (SQL'deki JOIN)
     public List<Kurs> GetList()
     {
-        return _db.Kurslar.Include(k => k.Kategori).ToList();
+        return _db.Kurslar.Include(k => k.Kategori).Include(k => k.Kayitlar)
+            .OrderByDescending(k => k.Id).ToList();
+    }
+
+    // KULLANICI KATALOĞU: sadece yayındaki kurslar; arama kelimesi, kategori ve seviyeye göre süzülür
+    public List<Kurs> GetKatalog(string? ara = null, int? kategoriId = null, string? seviye = null)
+    {
+        var sorgu = _db.Kurslar.Include(k => k.Kategori).Include(k => k.Kayitlar).Where(k => k.Yayinda);
+        if (!string.IsNullOrWhiteSpace(ara))
+            sorgu = sorgu.Where(k => k.Baslik.Contains(ara) || k.Aciklama.Contains(ara) || k.Egitmen.Contains(ara));
+        if (kategoriId.HasValue && kategoriId > 0)
+            sorgu = sorgu.Where(k => k.KategoriId == kategoriId);
+        if (!string.IsNullOrWhiteSpace(seviye))
+            sorgu = sorgu.Where(k => k.Seviye == seviye);
+        return sorgu.OrderByDescending(k => k.Kayitlar.Count).ThenBy(k => k.Baslik).ToList();
+    }
+
+    // Ana sayfada gösterilecek en popüler kurslar
+    public List<Kurs> GetPopuler(int adet)
+    {
+        return _db.Kurslar.Include(k => k.Kategori).Include(k => k.Kayitlar).Where(k => k.Yayinda)
+            .OrderByDescending(k => k.Kayitlar.Count).Take(adet).ToList();
+    }
+
+    // Detay sayfası: kurs + kategorisi + dersleri + kayıt sayısı
+    public Kurs? GetDetay(int id)
+    {
+        return _db.Kurslar.Include(k => k.Kategori).Include(k => k.Dersler).Include(k => k.Kayitlar)
+            .FirstOrDefault(k => k.Id == id);
     }
 
     // Id'ye göre tek kurs, yoksa null

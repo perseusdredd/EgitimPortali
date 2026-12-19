@@ -2,23 +2,26 @@ using EgitimPortali.Models;
 using EgitimPortali.Repositories;
 using EgitimPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EgitimPortali.Controllers;
 
 // Yönetim panelindeki kurs işlemleri (liste, ekle, düzenle, sil).
-// [Authorize(Roles="Admin")]: sadece giriş yapmış ve rolü Admin olan kullanıcı girebilir.
-[Authorize(Roles = "Admin")]
+// [Authorize(Roles="Admin,Egitmen")]: giriş yapmış ve rolü Admin ya da Eğitmen olan kullanıcı girebilir. Silme sadece Admin'e açık.
+[Authorize(Roles = "Admin,Egitmen")]
 public class KursController : Controller
 {
     private readonly KursRepository _kursRepository;
     private readonly KategoriRepository _kategoriRepository;
+    private readonly UserManager<AppUser> _userManager;
 
-    public KursController(KursRepository kursRepository, KategoriRepository kategoriRepository)
+    public KursController(KursRepository kursRepository, KategoriRepository kategoriRepository, UserManager<AppUser> userManager)
     {
         _kursRepository = kursRepository;
         _kategoriRepository = kategoriRepository;
+        _userManager = userManager;
     }
 
     // Kurs listesi
@@ -28,11 +31,12 @@ public class KursController : Controller
         return View(kurslar);
     }
 
-    // GET: boş ekleme formu
-    public IActionResult Add()
+    // GET: boş ekleme formu (eğitmen eklerken kendi adı hazır gelir)
+    public async Task<IActionResult> Add()
     {
         KategorileriDoldur();
-        return View();
+        var kullanici = await _userManager.GetUserAsync(User);
+        return View(new KursViewModel { Egitmen = User.IsInRole("Egitmen") ? kullanici?.AdSoyad ?? "" : "" });
     }
 
     // POST: form gönderilince kursu kaydeder
@@ -45,6 +49,7 @@ public class KursController : Controller
             return View(model);
         }
         _kursRepository.Add(Eslestir(new Kurs(), model));
+        TempData["Basari"] = "Kurs eklendi.";
         return RedirectToAction("Index");
     }
 
@@ -56,8 +61,8 @@ public class KursController : Controller
         KategorileriDoldur();
         return View(new KursViewModel
         {
-            Baslik = kurs.Baslik, Aciklama = kurs.Aciklama, Egitmen = kurs.Egitmen,
-            Fiyat = kurs.Fiyat, KategoriId = kurs.KategoriId
+            Baslik = kurs.Baslik, Aciklama = kurs.Aciklama, Egitmen = kurs.Egitmen, Fiyat = kurs.Fiyat,
+            SureSaat = kurs.SureSaat, Seviye = kurs.Seviye, Yayinda = kurs.Yayinda, KategoriId = kurs.KategoriId
         });
     }
 
@@ -73,10 +78,12 @@ public class KursController : Controller
         var kurs = _kursRepository.GetById(id);
         if (kurs == null) return NotFound();
         _kursRepository.Update(Eslestir(kurs, model));
+        TempData["Basari"] = "Kurs güncellendi.";
         return RedirectToAction("Index");
     }
 
     // AJAX ile çağrılır (Views/Kurs/Index.cshtml içindeki $.post). Sayfa yenilenmez, sadece "200 OK" döner.
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public IActionResult Delete(int id)
     {
@@ -88,6 +95,7 @@ public class KursController : Controller
     private void KategorileriDoldur()
     {
         ViewBag.Kategoriler = new SelectList(_kategoriRepository.GetList(), "Id", "Ad");
+        ViewBag.Seviyeler = new SelectList(new[] { "Başlangıç", "Orta", "İleri" });
     }
 
     // ViewModel'deki değerleri Kurs'a kopyalar
@@ -97,6 +105,9 @@ public class KursController : Controller
         kurs.Aciklama = model.Aciklama;
         kurs.Egitmen = model.Egitmen;
         kurs.Fiyat = model.Fiyat;
+        kurs.SureSaat = model.SureSaat;
+        kurs.Seviye = model.Seviye;
+        kurs.Yayinda = model.Yayinda;
         kurs.KategoriId = model.KategoriId;
         return kurs;
     }

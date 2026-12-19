@@ -23,6 +23,17 @@ public class KursViewModel
     [Range(0, 100000, ErrorMessage = "Fiyat 0-100000 arası olmalı!")]
     public int Fiyat { get; set; }
 
+    [Display(Name = "Süre (saat)")]
+    [Range(1, 500, ErrorMessage = "Süre 1-500 saat arası olmalı!")]
+    public int SureSaat { get; set; } = 10;
+
+    [Display(Name = "Seviye")]
+    [Required(ErrorMessage = "Seviye Seçiniz!")]
+    public string Seviye { get; set; } = "Başlangıç";
+
+    [Display(Name = "Yayında")]
+    public bool Yayinda { get; set; } = true;
+
     [Display(Name = "Kategori")]
     [Range(1, int.MaxValue, ErrorMessage = "Kategori Seçiniz!")]
     public int KategoriId { get; set; }

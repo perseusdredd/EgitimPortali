@@ -1,0 +1,69 @@
+@model Kurs
+@{
+    ViewData["Title"] = Model.Baslik;
+    var kayit = ViewBag.Kayit as Kayit;
+    var dersler = Model.Dersler.OrderBy(d => d.Sira).ToList();
+    var toplamDk = dersler.Sum(d => d.SureDakika);
+}
+<nav class="small-muted mb-3"><a asp-controller="Kurslar" asp-action="Index">Kurslar</a> / @Model.Kategori?.Ad</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <span class="badge-soft mb-2">@Model.Kategori?.Ad</span>
+        @if (!Model.Yayinda) { <span class="badge-soft mb-2">Taslak</span> }
+        <h1 class="mb-2" style="font-size:2rem">@Model.Baslik</h1>
+        <p class="lead text-muted">@Model.Aciklama</p>
+        <div class="kurs-meta mb-4">
+            <span>@Html.Ikon("cap", 14) @Model.Egitmen</span>
+            <span>@Html.Ikon("clock", 14) @Model.SureSaat saat</span>
+            <span>@Html.Ikon("layers", 14) @Model.Seviye</span>
+            <span>@Html.Ikon("users", 14) @Model.Kayitlar.Count öğrenci</span>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><div><h3>Ders içeriği</h3><p>@dersler.Count ders · yaklaşık @toplamDk dakika</p></div></div>
+            <div class="panel-body">
+                @if (dersler.Count == 0)
+                {
+                    <div class="small-muted">Dersler yakında eklenecek.</div>
+                }
+                <ul class="ders-list">
+                    @foreach (var d in dersler)
+                    {
+                        <li><span class="ders-no">@d.Sira</span><span class="flex-grow-1">@d.Baslik</span><span class="small-muted">@d.SureDakika dk</span></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel detail-side">
+            <div class="panel-body">
+                <div class="fiyat mb-3" style="font-size:1.8rem">@(Model.Fiyat == 0 ? "Ücretsiz" : Model.Fiyat + " ₺")</div>
+                @if (kayit != null)
+                {
+                    <div class="small-muted mb-1">İlerlemeniz: %@kayit.Ilerleme</div>
+                    <div class="progress mb-3"><div class="progress-bar" style="width:@kayit.Ilerleme%"></div></div>
+                    <a class="btn btn-primary w-100" asp-action="Kurslarim">@Html.Ikon("play", 14) Kurslarıma git</a>
+                }
+                else if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form method="post" asp-action="KayitOl" asp-route-id="@Model.Id">
+                        <button class="btn btn-primary w-100">Kursa Kayıt Ol</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary w-100" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Detay", "Kurslar", new { id = Model.Id })">Kayıt olmak için giriş yap</a>
+                }
+                <hr />
+                <ul class="list-unstyled small-muted mb-0 d-grid gap-2">
+                    <li>@Html.Ikon("clock", 14) @Model.SureSaat saatlik içerik</li>
+                    <li>@Html.Ikon("layers", 14) @Model.Seviye seviye</li>
+                    <li>@Html.Ikon("check", 14) Kendi hızında ilerle</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

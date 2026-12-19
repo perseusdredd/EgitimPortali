@@ -1,18 +1,45 @@
 @model List<Kurs>
-<h2 class="mb-4">Kurslar</h2>
-<div class="row">
-    @foreach (var k in Model)
-    {
-        <div class="col-md-4 mb-3">
-            <div class="card h-100">
-                <div class="card-body">
-                    <span class="badge bg-secondary">@k.Kategori?.Ad</span>
-                    <h5 class="card-title mt-2">@k.Baslik</h5>
-                    <p class="card-text">@k.Aciklama</p>
-                    <small class="text-muted">@k.Egitmen</small>
-                </div>
-                <div class="card-footer">@k.Fiyat ₺</div>
-            </div>
-        </div>
-    }
-</div>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var kategoriler = (List<Kategori>)ViewBag.Kategoriler;
+}
+<section class="hero">
+    <span class="badge-soft mb-3">@Html.Ikon("star", 13) Yeni dönem kayıtları açık</span>
+    <h1>Öğrenmeye bugün başla.</h1>
+    <p class="lead">Yazılımdan dile, tasarımdan veritabanına uzman eğitmenlerden hazırlanmış kurslar. Kendi hızında ilerle, ilerlemeni takip et.</p>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-primary" asp-controller="Kurslar" asp-action="Index">Kursları Keşfet @Html.Ikon("arrow")</a>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Register">Ücretsiz Üye Ol</a>
+        }
+    </div>
+    <div class="stat-row">
+        <div><b>@Model.Count+</b><span>popüler kurs</span></div>
+        <div><b>@kategoriler.Count</b><span>kategori</span></div>
+        <div><b>@Model.Sum(k => k.Kayitlar.Count)</b><span>kurs kaydı</span></div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="section-head"><h2>Kategoriler</h2></div>
+    <div class="chip-row">
+        @foreach (var k in kategoriler)
+        {
+            <a class="chip" asp-controller="Kurslar" asp-action="Index" asp-route-kategoriId="@k.Id">@k.Ad <span class="text-muted">@k.Kurslar.Count(c => c.Yayinda)</span></a>
+        }
+    </div>
+</section>
+
+<section>
+    <div class="section-head">
+        <h2>Popüler kurslar</h2>
+        <a asp-controller="Kurslar" asp-action="Index" class="small-muted">Tümünü gör →</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var k in Model)
+        {
+            <div class="col-md-6 col-lg-4"><partial name="_KursKarti" model="k" /></div>
+        }
+    </div>
+</section>

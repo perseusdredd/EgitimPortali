@@ -1,0 +1,50 @@
+@model List<KullaniciSatir>
+@{ ViewData["Baslik"] = "Kullanıcılar"; }
+@Html.AntiForgeryToken()
+<div class="page-title"><div><h1>Kullanıcılar</h1><p>@Model.Count üye · rol atamak için "Roller" düğmesini kullanın.</p></div></div>
+
+<div class="tbl-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Kullanıcı</th><th class="hide-sm">Kayıt tarihi</th><th>Roller</th><th class="hide-sm">Kurs</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr id="u-@s.Kullanici.Id">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar">@s.Kullanici.AdSoyad.FirstOrDefault()</span>
+                                <div><div class="fw-medium">@s.Kullanici.AdSoyad</div><div class="small-muted">@s.Kullanici.Email</div></div>
+                            </div>
+                        </td>
+                        <td class="hide-sm">@s.Kullanici.KayitTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @foreach (var r in s.Roller) { <span class="badge-soft @(r == "Admin" ? "badge-dark" : "")">@r</span> }
+                        </td>
+                        <td class="hide-sm">@s.KayitSayisi</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Update" asp-route-id="@s.Kullanici.Id" class="btn btn-outline-secondary btn-sm">@Html.Ikon("shield", 14) Roller</a>
+                            @if (s.Kullanici.UserName != User.Identity?.Name)
+                            {
+                                <button class="btn btn-danger btn-sm sil" data-id="@s.Kullanici.Id" title="Sil">@Html.Ikon("trash")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // AJAX ile kullanıcı silme
+        $(".sil").click(function () {
+            if (!confirm("Kullanıcı ve tüm kayıtları silinsin mi?")) return;
+            var id = $(this).data("id");
+            $.post("/Kullanici/Delete", { id: id, __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
+                .done(function () { $("#u-" + id).remove(); })
+                .fail(function (x) { alert(x.responseText || "Silinemedi!"); });
+        });
+    </script>
+}

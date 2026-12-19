@@ -1,0 +1,13 @@
+@* TempData ile gelen tek seferlik mesajları (başarı / bilgi / hata) kutu olarak gösterir *@
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success d-flex gap-2 align-items-center">@Html.Ikon("check") @TempData["Basari"]</div>
+}
+@if (TempData["Bilgi"] != null)
+{
+    <div class="alert alert-info">@TempData["Bilgi"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}

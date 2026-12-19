@@ -1,52 +1,66 @@
 @model List<Kurs>
+@{ ViewData["Baslik"] = "Kurslar"; }
 @Html.AntiForgeryToken()
-<h2>Kurslar</h2>
-<hr />
-<a asp-action="Add" asp-controller="Kurs" class="btn btn-primary btn-sm mb-2">Ekle</a>
+<div class="page-title">
+    <div><h1>Kurslar</h1><p>@Model.Count kurs · @Model.Count(k => k.Yayinda) yayında</p></div>
+    <a asp-action="Add" asp-controller="Kurs" class="btn btn-primary">@Html.Ikon("plus") Kurs Ekle</a>
+</div>
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-danger col-md-4 mb-2">Henüz Kurs Eklenmedi!</div>
+    <div class="alert alert-danger">Henüz Kurs Eklenmedi!</div>
 }
-<table class="table">
-    <thead>
-        <tr>
-            <td>Id</td>
-            <td>Başlık</td>
-            <td>Eğitmen</td>
-            <td>Kategori</td>
-            <td>Fiyat</td>
-            <td>İşlemler</td>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var kurs in Model)
-        {
-            <tr id="satir-@kurs.Id">
-                <td>@kurs.Id</td>
-                <td>@kurs.Baslik</td>
-                <td>@kurs.Egitmen</td>
-                <td>@kurs.Kategori?.Ad</td>
-                <td>@kurs.Fiyat ₺</td>
-                <td>
-                    <a asp-action="Update" asp-controller="Kurs" asp-route-id="@kurs.Id" class="btn btn-primary btn-sm">Düzenle</a>
-                    <button class="btn btn-danger btn-sm sil" data-id="@kurs.Id">Sil</button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="tbl-card">
+    <div class="tbl-tools">
+        <div class="position-relative flex-grow-1" style="max-width:340px">
+            <input id="tabloAra" class="form-control" placeholder="Tabloda ara…" />
+        </div>
+        <span class="small-muted ms-auto">AJAX ile silme</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="kursTablo">
+            <thead>
+                <tr><th>Kurs</th><th class="hide-sm">Kategori</th><th class="hide-sm">Seviye</th><th>Öğrenci</th><th>Fiyat</th><th>Durum</th><th class="text-end">İşlemler</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var kurs in Model)
+                {
+                    <tr id="satir-@kurs.Id">
+                        <td><a asp-action="Update" asp-route-id="@kurs.Id" class="fw-medium">@kurs.Baslik</a><div class="small-muted">@kurs.Egitmen</div></td>
+                        <td class="hide-sm"><span class="badge-soft">@kurs.Kategori?.Ad</span></td>
+                        <td class="hide-sm">@kurs.Seviye</td>
+                        <td>@kurs.Kayitlar.Count</td>
+                        <td>@(kurs.Fiyat == 0 ? "Ücretsiz" : kurs.Fiyat + " ₺")</td>
+                        <td>@if (kurs.Yayinda) { <span class="badge-soft badge-ok">Yayında</span> } else { <span class="badge-soft">Taslak</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Update" asp-controller="Kurs" asp-route-id="@kurs.Id" class="btn btn-outline-secondary btn-sm" title="Düzenle">@Html.Ikon("pencil")</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <button class="btn btn-danger btn-sm sil" data-id="@kurs.Id" title="Sil">@Html.Ikon("trash")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
 
 @section Scripts {
     <script>
         // AJAX: Sil butonuna basılınca sayfa yenilenmeden kursu siler
         $(".sil").click(function () {
-            if (!confirm("Kurs silinsin mi?")) return;
+            if (!confirm("Kurs silinsin mi? Kursun dersleri ve kayıtları da silinir.")) return;
             var id = $(this).data("id");
             // $.post = arka planda POST isteği gönderir. Güvenlik için antiforgery token da yollanır.
             $.post("/Kurs/Delete", { id: id, __RequestVerificationToken: $("input[name=__RequestVerificationToken]").val() })
                 .done(function () { $("#satir-" + id).remove(); }) // başarılıysa o satırı ekrandan kaldır
                 .fail(function () { alert("Silinemedi!"); });
+        });
+        // Tablo içinde anlık arama (istemci tarafı süzme)
+        $("#tabloAra").on("input", function () {
+            var q = $(this).val().toLowerCase();
+            $("#kursTablo tbody tr").each(function () { $(this).toggle($(this).text().toLowerCase().indexOf(q) > -1); });
         });
     </script>
 }

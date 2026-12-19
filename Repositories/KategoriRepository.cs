@@ -1,5 +1,6 @@
 using EgitimPortali.Data;
 using EgitimPortali.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace EgitimPortali.Repositories;
 
@@ -13,9 +14,10 @@ public class KategoriRepository
         _db = db;
     }
 
+    // Kategoriler, her birinin kurs listesiyle birlikte (kurs sayısını göstermek için)
     public List<Kategori> GetList()
     {
-        return _db.Kategoriler.ToList();
+        return _db.Kategoriler.Include(k => k.Kurslar).OrderBy(k => k.Ad).ToList();
     }
 
     public Kategori? GetById(int id)
